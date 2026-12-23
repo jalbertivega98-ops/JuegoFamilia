@@ -12,8 +12,8 @@
  *   "mezcla": va alternando los anteriores.
  *   "batalla": tres equipos al azar, cada uno con portavoz. Suena un éxito, el
  *       primer portavoz que pulsa se lo queda, la canción se corta a media frase y
- *       él la termina. Suena cómo era y los otros equipos votan: +2 o -1.
- *       Pasos (`step`): play → claimed (la tele busca dónde cortar) → sing → vote.
+ *       él la termina. Suena cómo era y quien organiza decide: +2 o -1.
+ *       Pasos (`step`): play → claimed (la tele busca dónde cortar) → sing → check.
  *
  * `reduce` es la única función que decide: devuelve un texto de error o el
  * estado nuevo. validateAction y applyAction son dos lecturas de lo mismo.
@@ -26,13 +26,13 @@ export const meta = { game: "La Canción Secreta", minPlayers: 1, maxPlayers: 10
 const GOOD = 2;
 const BAD = -1;
 /** Tiempos en ms: cuenta atrás, votar (rápido y apuesta), pausa entre canciones y canción de la batalla. */
-const T = { count: 3200, fast: 22000, song: 40000, pause: 9000, hit: 31000, claim: 16000, sing: 12000, jury: 25000 };
+const T = { count: 3200, fast: 22000, song: 40000, pause: 9000, hit: 31000, claim: 16000, sing: 12000 };
 export const KINDS = ["verdad", "oculta"];
 export const GAMES = ["canciones", "apuesta", "anecdotas", "odios", "mezcla", "batalla"];
 /** Juegos de texto: dónde está lo que escribió cada uno, si ya ha salido y su mínimo. */
 export const TEXTS = { anecdotas: { field: "story", used: "told", min: 20 }, odios: { field: "hate", used: "hated", min: 6 } };
 /** Cambia con cada versión de las pantallas: las que se queden viejas se recargan. */
-export const VER = 16;
+export const VER = 17;
 const HIT = 1;
 const WIN = 2;
 /** Fichas con las que empieza cada uno, y lo que cobran los primeros en acertar una canción. */
@@ -61,7 +61,7 @@ function fresh(prev) {
   if (s.round && !(s.round.claim && s.round.owner)) { s.round = null; s.phase = "lobby"; }
   // Las canciones ya no sacan a tres personas, y la batalla la lleva la app.
   if (s.round && !TEXTS[s.round.game] && !s.round.at) { s.round = null; s.phase = "lobby"; }
-  if (s.battle && !s.battle.step) s.battle = null;
+  if (s.battle && (!s.battle.step || s.battle.step === "vote")) s.battle = null;
   if (s.teams.some((x) => !x.cap)) { s.teams = []; s.battle = null; if (s.phase === "battle") s.phase = "lobby"; }
   if (!["lobby", "stage", "vote", "reveal", "battle", "end"].includes(s.phase)) s.phase = "lobby";
   return s;
@@ -208,30 +208,22 @@ function nextHit(s, a) {
   const song = l.find((h) => !s.heard.includes(h.id)) || l[0];
   if (!song) return "No hay éxitos que poner";
   s.heard = [...s.heard, song.id].slice(-400);
-  s.battle = { song, step: "play", buzz: null, jury: [], won: null, play: 1, at: a.now + T.count };
+  s.battle = { song, step: "play", buzz: null, won: null, play: 1, at: a.now + T.count };
   s.due = s.battle.at + T.hit;
   s.phase = "battle";
   s.rounds++;
   return s;
 }
 
-/** Quién juzga: los de los otros equipos que tienen móvil. */
-const jurors = (s) => s.players.filter((p) => p.pid && p.team !== null && p.team !== s.battle.buzz);
 function verdict(s, good) {
   const b = s.battle;
   b.good = good;
   b.won = b.buzz;
   s.teams[b.buzz].score += good ? GOOD : BAD;
 }
-/** Decide la mayoría, y en empate se da por buena. Sin votos, lo decide quien organiza. */
-function tally(s) {
-  const yes = s.battle.jury.filter((x) => x.good).length, no = s.battle.jury.length - yes;
-  if (yes + no) verdict(s, yes >= no);
-  else s.battle.late = true;
-}
 function step(s, name, now) {
   s.battle.step = name;
-  s.due = now + { claimed: T.claim, sing: T.sing, vote: T.jury }[name];
+  s.due = { claimed: now + T.claim, sing: now + T.sing }[name] || null;
 }
 
 function reduce(prev, pid, a) {
@@ -242,7 +234,7 @@ function reduce(prev, pid, a) {
   const chain = s.phase === "reveal" && s.game === "canciones" && s.round.game === "canciones" && todo(s, "canciones").some((x) => x.song !== s.round.song);
   if (chain && prev.phase === "vote") s.due = now + T.pause;
   // El reloj solo corre mientras hay algo que contestar o la siguiente en camino.
-  const open = chain || (s.phase === "vote" && !TEXTS[s.round.game]) || (s.phase === "battle" && s.battle && s.battle.won === null && !s.battle.late);
+  const open = chain || (s.phase === "vote" && !TEXTS[s.round.game]) || (s.phase === "battle" && s.battle && s.battle.won === null && s.battle.step !== "check");
   if (!open) s.due = null;
   return s;
 }
@@ -279,8 +271,7 @@ function decide(prev, pid, a) {
       else if (s.phase === "reveal") { closeSong(s); return nextRound(s, a.rnd, now); }
       else if (s.battle.step === "play") s.battle.won = -1;
       else if (s.battle.step === "claimed") step(s, "sing", now);
-      else if (s.battle.step === "sing") step(s, "vote", now);
-      else tally(s);
+      else step(s, "check", now);
       return s;
     }
     // La tele avisa de que ya ha cortado la canción. No es de nadie: solo adelanta el reloj.
@@ -394,15 +385,7 @@ function decide(prev, pid, a) {
       const b = s.battle;
       if (!testing || b.step !== "sing") return "Aún no toca";
       if (!isHost && !(me && s.teams[b.buzz].cap === me.k)) return "Eso lo dice el portavoz";
-      step(s, "vote", now);
-      return s;
-    }
-    case "jury": {
-      const b = s.battle;
-      if (!testing || b.step !== "vote") return "Ahora no se vota";
-      if (!me || !jurors(s).includes(me)) return "Votan los otros equipos";
-      b.jury = [...b.jury.filter((x) => x.k !== me.k), { k: me.k, good: a.good === true }];
-      if (b.late || jurors(s).every((p) => b.jury.some((x) => x.k === p.k))) tally(s);
+      step(s, "check", now);
       return s;
     }
   }
@@ -557,14 +540,12 @@ function prize(s, key) {
   return n ? { n, who: s.players.filter((p) => p[key] === n).map((p) => p.k) } : null;
 }
 /** El título no sale hasta el final, para que nadie lo busque. */
-function battleView(s, me) {
+function battleView(s) {
   const b = s.battle;
   if (!b) return null;
-  const done = b.won !== null, h = b.song, mine = me && b.jury.find((x) => x.k === me.k);
+  const done = b.won !== null, h = b.song;
   return {
     step: b.step, buzz: b.buzz, won: b.won, good: !!b.good, play: b.play, era: h.era, preview: h.preview, cuts: h.cuts || [],
-    judge: !!me && b.buzz !== null && jurors(s).includes(me), mine: mine ? mine.good : null,
-    jury: b.jury.length, jurors: b.buzz === null ? 0 : jurors(s).length,
     song: done ? { title: h.title, artist: h.artist, art: h.art } : null,
   };
 }
@@ -604,7 +585,7 @@ export function viewFor(prev, pid) {
     readyCount: s.players.filter((p) => full(s, p)).length,
     canPlay: s.players.filter((p) => ready(s, p)).length,
     teams: s.teams,
-    battle: battleView(s, me),
+    battle: battleView(s),
     me: me ? { k: me.k, name: me.name, score: me.score, team: me.team, photo: me.photo, ready: ready(s, me), texts: Object.fromEntries(Object.entries(TEXTS).map(([g, x]) => [g, me[x.field] ? { text: me[x.field], locked: !!me[x.used] || (!!r && r.game === g && r.owner === me.k) } : null])) } : null,
     mySongs: me
       ? Object.fromEntries(KINDS.map((kind) => {

@@ -307,19 +307,15 @@ describe("reloj y pulsador (reglas puras)", () => {
     expect(go("tele", { t: "stopped", n: s.rounds, now: 11000 }).ok).toBe(true);
     expect(go(s.players.find((p: any) => p.pid !== "a" && p.pid !== cap(1)).pid, { t: "sung", now: 12000 }).ok).toBe(false);
     expect(go(cap(1), { t: "sung", now: 12000 }).ok).toBe(true);
-    expect(go(cap(1), { t: "jury", good: true, now: 13000 }).ok).toBe(false);
-    const others = s.players.filter((p: any) => p.team !== 1);
-    expect(others.length).toBe(4);
-    others.forEach((p: any, i: number) => go(p.pid, { t: "jury", good: i < 2, now: 13000 }));
-    expect([s.battle.won, s.battle.good, s.due]).toEqual([1, true, null]);
+    expect([s.battle.step, s.due]).toEqual(["check", null]);
+    expect(go(cap(2), { t: "judge", good: true }).ok).toBe(false);
+    go("a", { t: "judge", good: true });
     go("a", { t: "cap", k: mate.k });
     go("a", { t: "next", now: 20000, hits: H });
     expect(s.battle.song.id).toBe(1);
     expect(go(mate.pid, { t: "buzz", now: 29000 }).ok).toBe(true);
-    for (const want of ["sing", "vote"]) { go("", { t: "timeup", server: true, now: s.due }); expect(s.battle.step).toBe(want); }
-    go("", { t: "timeup", server: true, now: s.due });
-    expect([s.battle.won, s.due]).toEqual([null, null]);
-    go(cap(2), { t: "jury", good: false, now: 99999 });
+    for (const want of ["sing", "check"]) { go("", { t: "timeup", server: true, now: s.due }); expect(s.battle.step).toBe(want); }
+    go("a", { t: "judge", good: false });
     expect(s.teams.map((x: any) => x.score)).toEqual([-1, 2, 0]);
     go("a", { t: "next", now: 40000, hits: H });
     go("", { t: "timeup", server: true, now: s.due });

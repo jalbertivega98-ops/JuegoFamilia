@@ -12,7 +12,7 @@ Nadie sabe para qué es. Quien organiza elige a qué se juega:
 - **Un poco de todo.** Alterna los anteriores.
 - **Páralo y canta.** Tres equipos al azar con portavoz. Suena un éxito desde los 60
   hasta hoy; el primer portavoz que pulsa se lo queda, la canción se corta a media
-  frase y él la sigue. Suena cómo era y los otros equipos votan. Bien, +2; mal, −1.
+  frase y él la sigue. Suena cómo era y quien organiza decide. Bien, +2; mal, −1.
 
 Todos empiezan con 10 fichas. La música la pone la pantalla grande con trozos de
 30 segundos del catálogo de iTunes.
