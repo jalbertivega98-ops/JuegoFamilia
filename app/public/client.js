@@ -176,7 +176,7 @@ function movil() {
   const n = v.mySongs.length;
   const has = v.players.find((p) => p.k === v.me.k).photo;
   return `<div class="row">${pic(v.me.k, "m")}<h1 class="sp">Hola, ${esc(v.me.name)}</h1></div>
-    <div class="row">${photoBtn(v.me.k, has)}</div>
+    ${has ? `<div class="row"><button class="sm" data-a="selfie" data-k="${v.me.k}">Otro selfie</button>${photoBtn(v.me.k, has)}</div>` : `<div class="card"><h2>Ponte cara</h2><p>Saldrá en la tele y cuando los demás voten.</p><button class="go" data-a="selfie" data-k="${v.me.k}">Hacerme un selfie</button><button data-a="photo" data-k="${v.me.k}">Elegir una foto que ya tengo</button></div>`}
     <p>${n >= 3 ? "Ya tienes tus tres canciones. Guarda el secreto y espera a que suenen." : `Llevas ${n} de 3 canciones. Con dos ya puedes jugar.`}</p>
     ${n ? `<div class="card"><h2>Tus canciones</h2><ul>${v.mySongs.map((s) => `<li class="item"><h3>${esc(s.title)}</h3><p class="muted">${MOMENTS[s.moment]}${s.story ? ` · ${esc(s.story)}` : ""}</p>${s.played ? `<p class="pts">Ya ha sonado</p>` : `<div class="row">${sure("unsong", s.id, "Borrar")}</div>`}</li>`).join("")}</ul></div>` : ""}
     ${n < 3 ? songForm("m") : ""}
@@ -310,7 +310,7 @@ $("app").addEventListener("click", async (e) => {
   else if (a === "copy") {
     try { await navigator.clipboard.writeText(`¡Este año jugamos a La Canción Secreta! Entra, pon tu nombre y apunta 2 o 3 canciones sin decírselo a nadie: ${link()}`); toast("Copiado"); }
     catch { toast("No se ha podido copiar"); }
-  } else if (a === "photo") choosePhoto(k);
+  } else if (a === "photo" || a === "selfie") choosePhoto(k, a === "selfie");
   else if (a === "unsong") act({ t: a, id: k });
   else if (a === "kick" || a === "claim" || a === "unphoto") act({ t: a, k });
   else { act({ t: a }); if (a === "reveal" || a === "end") up(); }
@@ -337,7 +337,11 @@ $("app").addEventListener("submit", (e) => {
 // ── foto: elegir, encuadrar y mandar en pequeño ──
 const file = $("file"), dlg = $("crop"), cv = $("cv"), zoom = $("zoom"), SIZE = 320;
 let shot = null;
-function choosePhoto(k) { shot = { k }; file.value = ""; file.click(); }
+function choosePhoto(k, selfie) {
+  shot = { k };
+  // En el móvil, "capture" abre directamente la cámara frontal.
+  if (selfie) file.setAttribute("capture", "user"); else file.removeAttribute("capture");
+  file.value = ""; file.click(); }
 file.addEventListener("change", () => {
   const f = file.files[0];
   if (!f || !shot) return;
