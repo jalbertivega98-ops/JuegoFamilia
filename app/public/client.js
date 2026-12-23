@@ -14,7 +14,7 @@ const link = (m) => {
   return u.href + (m ? (u.search ? "&" : "?") + m : "");
 };
 
-const VER = 20;
+const VER = 21;
 // Al rellenar no se explica para qué es nada: forma parte de la gracia.
 const KINDS = {
   verdad: { t: "Una canción muy tuya", d: "La que te define o te trae un buen recuerdo." },
@@ -209,7 +209,7 @@ function story() {
 }
 const revealBox = () => {
   const x = v.round.reveal;
-  if (isYear()) return `<div class="card rev"><p class="muted">Era el año</p><p class="big year">${x.year}</p><div class="row">${x.all.slice(0, 4).map((k) => pic(k, "m")).join("")}<p class="big who">${esc(names(x.all))}</p></div><ul class="past">${v.round.clues.map((c) => `<li>${esc(c)}</li>`).join("")}</ul>${v.round.tune.title ? `<p>Sonaba: <b>${esc(v.round.tune.title)}</b>, de ${esc(v.round.tune.artist)}</p>` : ""}
+  if (isYear()) return `<div class="card rev"><p class="muted">Era el año</p><p class="big year">${x.year}</p><div class="row">${x.all.slice(0, 4).map((k) => pic(k, "m")).join("")}<p class="big who">${esc(names(x.all))}</p></div><ul class="past">${v.round.clues.map(([c]) => `<li>${esc(c)}</li>`).join("")}</ul>${v.round.tune.title ? `<p>Sonaba: <b>${esc(v.round.tune.title)}</b>, de ${esc(v.round.tune.artist)}</p>` : ""}
   <p class="muted">${x.right.length ? `${x.right.length > 1 ? "Acertaron" : "Acertó"}: ${esc(names(x.right))}` : "¡No lo ha acertado nadie!"}</p></div>`;
   return `<div class="card rev"><p class="muted">${isTale()?.by || "La ha elegido…"}</p>${pic(x.by, "l")}<p class="big who">${esc(nameOf(x.by))}</p><p>${story()}</p>${x.song ? songCard(x.song) : quote()}
   <p class="muted">${x.right.length ? `Acertó: ${esc(names(x.right))}`.replace("Acertó", x.right.length > 1 ? "Acertaron" : "Acertó") : "¡No lo ha acertado nadie!"}</p></div>`;
@@ -231,7 +231,8 @@ const writer = (g, n) => {
 };
 const yearForm = (n) => `${n ? steps(n) : ""}<h1>¿En qué año naciste?</h1><p>Sin quitarte años, que saldrá en la tele.</p>
     <form data-f="born" class="card"><label>Año<input id="born" maxlength="4" inputmode="numeric" autocomplete="off" placeholder="1980" value="${v.me.year || ""}"></label><button class="go">Guardar</button></form>${v.me.year ? `<button data-a="noedit">Dejar el que tenía</button>` : ""}`;
-const clueList = (list) => `<div class="clues">${list.map((x, i) => `<div class="card" style="animation-delay:${(i * 6 - Math.max(0, 32 - ((v.due || 0) - Date.now()) / 1000)).toFixed(1)}s">${esc(x)}</div>`).join("")}</div>`;
+const wiki = (p) => `https://${p.includes("/thumb/") ? "thumb" : "upload"}.wikimedia.org/wikipedia/${p}`;
+const clueList = (list) => `<div class="clues">${list.map(([x, img], i) => `<div class="card ${img ? "shot" : ""}" style="animation-delay:${(i * 6 - Math.max(0, 32 - ((v.due || 0) - Date.now()) / 1000)).toFixed(1)}s">${img ? `<img alt="" src="${esc(wiki(img))}">` : ""}<b>${esc(x)}</b></div>`).join("")}</div>`;
 const searchBox = (kind) => `<div class="card"><label>Busca la canción<input id="q" data-kind="${kind}" maxlength="100" autocomplete="off" autocorrect="off" enterkeyhint="search" placeholder="Título y artista"></label><div id="res"></div></div>`;
 const picker = (kind) => `<h1>${KINDS[kind].t}</h1><p>${KINDS[kind].d}</p>${searchBox(kind)}`;
 
@@ -385,20 +386,6 @@ $("app").addEventListener("input", (e) => {
   if (q.length < 2) { found = { q, list: null }; showResults(); return; }
   st = setTimeout(() => search(q), 400);
 });
-/** Trozo de una canción a partir de su título, o "" si no sale. */
-const tunes = {};
-const plain = (x) => String(x).normalize("NFD").replace(/[^a-z0-9 ]/gi, "").toLowerCase();
-const tuneOf = ({ title, artist }) => (tunes[title + artist] ??= (async () => {
-  if (!title) return "";
-  const p = new URLSearchParams({ term: `${title} ${artist}`, entity: "song", country: "ES", limit: "12" }), who = plain(artist).split(" ").at(-1), what = plain(title).split(" ")[0];
-  for (const base of ["https://itunes.apple.com/search?", "/buscar?"]) {
-    try {
-      const l = (await (await fetch(base + p)).json()).results.filter((x) => x.previewUrl && plain(x.artistName).includes(who) && plain(x.trackName).includes(what));
-      return (l.find((x) => !/live|directo|karaoke|remix/i.test(x.trackName)) || l[0])?.previewUrl || "";
-    } catch {}
-  }
-  return "";
-})());
 async function search(q) {
   found = { q, list: null, busy: true };
   showResults();
@@ -445,6 +432,7 @@ function ajustes() {
   ${`<div class="card now"><p class="muted">Ahora</p><h2>${c.title}</h2>${c.cue}${c.text ? `<p>${c.text}</p>` : ""}${c.main}${c.more ? `<div class="row">${c.more}</div>` : ""}</div>`}
   ${busy ? "" : `<div class="card"><h2>Los juegos de la noche</h2><div class="games">${v.plan.map(({ g, n, c: k, done }) => `<button class="${v.game === g ? "on" : ""}" data-a="game" data-k="${g}" aria-pressed="${v.game === g}"><b>${GAMES[g].t}</b><span>${GAMES[g].d}</span><small>${done ? "Jugado" : k ? `${k} de ${pl(n, "ronda", "rondas")}` : pl(n, "ronda", "rondas")}</small></button>`).join("")}</div><p class="muted">Van en este orden y cada uno se presenta solo en la tele. Todos los puntos se suman, y quien gana sale al final. Si tocas otro, pasáis a ese.</p>${v.game === "batalla" && v.phase === "battle" ? `<div class="grid"><button data-a="teams" data-k="2">Sortear 2 equipos</button><button data-a="teams" data-k="3">Sortear 3 equipos</button></div>${v.teams.length ? `<p>Toca a alguien para hacerle portavoz de su equipo:</p>${v.teams.map((x, i) => `<div><b class="pts">${TEAMS[i]}</b><div class="names">${v.players.filter((p) => p.team === i).map((p) => `<button class="sm ${x.cap === p.k ? "on" : ""}" data-a="cap" data-k="${p.k}" aria-pressed="${x.cap === p.k}">${esc(p.name)}</button>`).join("")}</div></div>`).join("")}` : ""}` : ""}</div>`}
   ${v.me ? `<a class="btn" style="background:var(--deep)" href="${esc(link())}">${v.me.ready ? "Ir a mi pantalla de jugador" : "Terminar lo mío"}</a>` : ""}
+  <p class="muted">Las fotos de los años son de Wikimedia Commons: <a href="/creditos.html" target="_blank">autores y licencias</a>.</p>
   <p class="muted">Este panel no enseña de quién es nada, así que puedes tenerlo a la vista. Para jugar, usa tu móvil como los demás.</p>
   </div><div>  ${first ? `<div class="card"><h2>Para empezar</h2><ol class="todo">
     <li><b>Abre la tele</b><span>En el ordenador del comedor: <a target="_blank" href="${esc(link("tele"))}">${esc(link("tele").replace(/^https?:\/\//, ""))}</a>. Toca la pantalla para encender el sonido: tiene que oírse un villancico.</span></li>
@@ -542,7 +530,7 @@ function cueNow() {
   if (!r) return null;
   const mine = v.music === "tele" && r.preview;
   if (v.phase === "stage") return { key: `${n}-stage`, srcs: [], start: true };
-  if (v.phase === "vote" && isYear()) return { key: `${n}-${r.play}`, srcs: [], tune: r.tune, start: r.play === 1, ramp: 2500 };
+  if (v.phase === "vote" && isYear()) return { key: `${n}-${r.play}`, srcs: r.tune.preview ? [r.tune.preview] : [], start: r.play === 1, ramp: 2500 };
   if (v.phase === "vote" && !isTale()) return { key: `${n}-${r.play}`, srcs: mine ? [r.preview] : [], start: r.play === 1, ramp: 3500 };
   if (v.phase === "reveal") return { key: `${n}-reveal`, srcs: mine ? [r.preview] : [], ramp: 1200, end: true };
   return null;
@@ -568,14 +556,11 @@ function music() {
     else { audio.pause(); audio.volume = 0; audio.src = song; audio.load(); }
     const play = () => {
       if (key !== nowKey) return;
-      if (song) return enter(c.ramp || 400);
-      ambient();
-      if (c.tune) tuneOf(c.tune).then((u) => { if (!u || key !== nowKey) return; clearInterval(fade); audio.pause(); audio.volume = 0; audio.src = u; audio.load(); enter(c.ramp); });
+      if (song) enter(c.ramp || 400); else ambient();
     };
     // Al empezar cada ronda: 3, 2, 1 y entra la música.
     if (c?.start) countdown(key, play);
-    else if (song || c?.tune) play();
-    if (c?.tune) tuneOf(c.tune);
+    else if (song) play();
   }
   ambient();
 }

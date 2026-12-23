@@ -42,7 +42,7 @@ const HITS = 12;
 /** Juegos de texto: dónde está lo que escribió cada uno, si ya ha salido y su mínimo. */
 export const TEXTS = { anecdotas: { field: "story", used: "told", min: 20 }, odios: { field: "hate", used: "hated", min: 6 } };
 /** Cambia con cada versión de las pantallas: las que se queden viejas se recargan. */
-export const VER = 20;
+export const VER = 21;
 /** Años de nacimiento que admite el juego: los que tienen sucesos. */
 export const BORN = [1930, 2023];
 /** Textos: acertar, y ser quien más votos saca. */
@@ -229,9 +229,9 @@ function nextRound(s, rnd, now, years) {
   s.count[game] = (s.count[game] || 0) + 1;
   if (game === "epoca") {
     const { year } = people.find((p) => p.k === it.by);
-    const [clues, title, artist] = (years || {})[year] || [[], "", ""];
+    const { facts: clues, song: tune } = (years || {})[year] || { facts: [], song: { title: "", artist: "", preview: "" } };
     const owners = people.filter((p) => p.year === year).map((p) => p.k);
-    s.round = { game, owner: it.by, owners, year, clues, tune: { title, artist }, song: null, cands: people.map((p) => p.k), claim: [], votes: [], gains: null, play: 1, at: now + T.count };
+    s.round = { game, owner: it.by, owners, year, clues, tune, song: null, cands: people.map((p) => p.k), claim: [], votes: [], gains: null, play: 1, at: now + T.count };
     s.phase = "vote";
     s.due = now + T.count + T.clues;
     return s;

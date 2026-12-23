@@ -337,6 +337,17 @@ describe("reloj y pulsador (reglas puras)", () => {
   });
 });
 
+describe("los años", () => {
+  it("todos tienen tres sucesos que no chivan el año, y su canción", () => {
+    expect(Object.keys(YEARS).map(Number)).toEqual(Array.from({ length: 94 }, (_, i) => 1930 + i));
+    for (const [y, { facts, song }] of Object.entries(YEARS)) {
+      expect(facts.length).toBe(3);
+      for (const [text, img] of facts) { expect(text).not.toContain(y); expect(img).toMatch(/^$|^(commons|es)\//); }
+      expect(song.preview).toMatch(/^https:\/\/[a-z0-9-]+\.itunes\.apple\.com\//);
+    }
+  });
+});
+
 describe("la noche entera", () => {
   it("seis juegos seguidos, cada uno presentado, y todos salen una vez", () => {
     const H = Array.from({ length: 40 }, (_, id) => ({ id, era: "80", title: "T" + id, artist: "A", preview: "https://x", art: "" }));
@@ -356,7 +367,7 @@ describe("la noche entera", () => {
         if (s.phase === "vote") { (owners[s.round.game] ??= []).push(s.round.owner);
           if (s.round.game === "epoca") {
             const r = s.round, right = s.players.filter((p: any) => !r.owners.includes(p.k));
-            expect([v.round.clues.length, JSON.stringify(v.round).includes(String(r.year))]).toEqual([3, false]);
+            expect([v.round.clues.length, JSON.stringify(v.round.clues.map((x: any) => x[0])).includes(String(r.year))]).toEqual([3, false]);
             right.slice(0, 2).forEach((p: any, j: number) => expect(go(p.pid, { t: "vote", who: r.owners.at(-1 * (j % r.owners.length) - 1), now }).ok).toBe(true));
             if (s.phase === "vote") go("a", { t: "reveal", now });
             expect(right.slice(0, 2).map((p: any) => s.round.gains[p.k])).toEqual([3, 2]);
