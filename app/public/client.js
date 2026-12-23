@@ -79,18 +79,21 @@ function toast(m) { $("toast").textContent = m; clearTimeout(tt); tt = setTimeou
 
 // ── pintado ──
 const ui = { confirm: null, edit: null, sound: false };
-let last = "", lastBar = "", lastSig = "";
+let last = "", lastBar = "", lastSig = "", lastPhase = "";
 const typing = () => document.activeElement?.matches?.("#app input");
 function paint() {
   if (!v) return;
   document.body.classList.toggle("spin", v.phase === "stage");
-  $("app").className = MODE === "tele" ? "tv" : "";
+  const full = v.me && (!v.me.photo || (v.me.ready && (v.phase === "vote" || v.phase === "stage")));
+  $("app").className = MODE === "tele" ? "tv" : MODE === "movil" ? `phone${full ? " full" : ""}` : "";
+  document.body.classList.toggle("istv", MODE === "tele");
   const bar = MODE === "movil" ? hostBar() : "";
-  if (bar !== lastBar) { $("bar").innerHTML = lastBar = bar; document.body.classList.toggle("hasbar", !!bar); }
+  if (bar !== lastBar) { $("bar").innerHTML = lastBar = bar; document.body.classList.toggle("hasbar", !!bar); document.body.style.setProperty("--bar", `${$("bar").offsetHeight}px`); }
   if (MODE === "tele") music();
   const sig = JSON.stringify([v.me, v.mySongs, v.phase, v.isHost, ui]);
   const html = MODE === "dj" ? ajustes() : MODE === "tele" ? tele() : movil();
   if (html === last) return;
+  const moved = lastPhase !== v.phase + v.rounds;
   // Repintar mientras alguien escribe cierra el teclado del iPhone: se espera.
   if (typing() && sig === lastSig) return;
   lastSig = sig;
@@ -100,7 +103,18 @@ function paint() {
   $("app").innerHTML = html;
   for (const id in keep) if ($(id)) $(id).value = keep[id];
   showResults();
+  if (moved) { lastPhase = v.phase + v.rounds; scrollTo(0, 0); }
+  if (MODE === "tele") fit();
 }
+/** La letra más grande con la que todo cabe en la tele sin tener que bajar. */
+function fit() {
+  const el = $("app");
+  if (innerWidth <= 700) { el.style.removeProperty("--f"); return; }
+  let f = Math.min(innerWidth / 58, innerHeight / 31);
+  const over = () => el.scrollHeight > el.clientHeight + 1 || el.scrollWidth > el.clientWidth + 1;
+  for (let i = 0; i < 30; i++) { el.style.setProperty("--f", `${f}px`); if (!over()) break; f *= 0.95; }
+}
+if (MODE === "tele") { addEventListener("resize", () => v && fit()); document.fonts?.ready.then(() => v && fit()); }
 $("app").addEventListener("focusout", () => setTimeout(paint, 150));
 
 const P = (k) => v.players.find((p) => p.k === k);
@@ -113,7 +127,7 @@ const pic = (k, c = "") => {
 };
 const songCard = (s) => `<div class="song">${s.art ? `<img alt="" src="${esc(s.art)}">` : `<i class="disc"></i>`}<div><b>${esc(s.title)}</b><span>${esc(s.artist)}</span></div></div>`;
 const sorted = () => [...v.players].filter((p) => p.ready || p.score).sort((a, b) => b.score - a.score || a.name.localeCompare(b.name, "es"));
-const rank = (n = 99) => `<ol class="rank">${sorted().slice(0, n).map((p) => {
+const rank = (n = 99) => `<ol class="rank ${MODE === "tele" && Math.min(n, sorted().length) > 7 ? "two" : ""}">${sorted().slice(0, n).map((p) => {
   const g = v.round?.reveal?.gains?.[p.k];
   return `<li>${pic(p.k, "s")}<span>${esc(p.name)}</span>${g ? `<span class="pts">+${g}</span>` : ""}<b>${p.score}</b></li>`;
 }).join("")}</ol>`;
@@ -154,6 +168,8 @@ const picker = (kind) => `<h1>${KINDS[kind].t}</h1><p>${KINDS[kind].d}</p>
   <div class="card"><label>Busca la canción<input id="q" data-kind="${kind}" maxlength="100" autocomplete="off" autocorrect="off" enterkeyhint="search" placeholder="Título y artista"></label><div id="res"></div></div>`;
 
 function movil() {
+  // En un ordenador, el enlace normal pregunta si esa pantalla es la tele.
+  if (!v.me && !ui.player && matchMedia("(min-width:900px) and (pointer:fine)").matches) return `<div class="ask" style="display:grid;gap:22px"><h1>La Canción Secreta</h1><p>¿Qué va a ser esta pantalla?</p><div class="grid"><a class="btn go" href="${esc(link("tele"))}">La tele del juego</a><button class="btn" data-a="player">Un jugador</button></div><p class="muted">Para jugar es mejor el móvil: escanea el QR que sale en la tele.</p></div>`;
   if (!v.me) {
     const free = v.players.filter((p) => !p.phone);
     return `${steps(1)}<h1>La Canción Secreta</h1>
@@ -175,8 +191,8 @@ function movil() {
         : claim ? ["Te toca mentir", "No es tuya, pero di que sí. Invéntate por qué. Ganas un punto por cada persona que te crea."] : ["No es tuya", "Di la verdad: no es tuya. Pero ponte nervioso: ganas un punto por cada persona que te vote."];
       return `<h1>${t}</h1><p class="note">${d}</p>${songCard(r.role.song)}<p>${v.phase === "vote" ? "Los demás están votando. Aguanta la cara hasta el final." : `Hablad por turnos: ${esc(names(r.cands))}.`}</p><p class="muted">Que nadie te vea la pantalla. Ganáis hasta 3 puntos.</p>`;
     }
-    if (v.phase === "stage") return `<h1>Escucha y fíjate bien</h1><p>${rule()}</p>${trio("m")}<p class="muted">Hazles preguntas. Ahora votas.</p>`;
-    return `<h1>${question()}</h1><p>${rule()}</p><div class="grid three">${r.cands.map((k) => `<button data-a="vote" data-k="${k}" class="${r.mine === k ? "on" : ""}" aria-pressed="${r.mine === k}">${pic(k, "m")}${esc(nameOf(k))}</button>`).join("")}</div>
+    if (v.phase === "stage") return `<h1>Escucha y fíjate bien</h1><p>${rule()}</p>${trio("m")}<p class="muted">Hazles preguntas. Enseguida te toca votar.</p>`;
+    return `<h1>${question()}</h1><p>${rule()}</p><div class="picks">${r.cands.map((k) => `<button data-a="vote" data-k="${k}" class="${r.mine === k ? "on" : ""}" aria-pressed="${r.mine === k}">${pic(k, "m")}${esc(nameOf(k))}</button>`).join("")}</div>
       <p class="muted">${r.mine ? "Votado. Puedes cambiarlo hasta que voten todos." : "Acertar son 2 puntos."}</p>`;
   }
   if (v.phase === "reveal") {
@@ -293,12 +309,12 @@ function qr() {
   return `<div class="qr" role="img" aria-label="Código QR para entrar al juego">${qrSvg}</div>`;
 }
 const flow = (n) => `<p class="flow">${["Escuchar y hablar", "Votar", "Descubrir"].map((t, i) => `<span class="${i === n ? "on" : ""}">${t}</span>`).join("")}</p>`;
-const soundBtn = () => (v.music === "tele" && !ui.sound ? `<button class="go" data-a="sound">Activar el sonido de la tele</button>` : "");
+const soundBtn = () => (ui.sound ? "" : `<button class="go" data-a="sound">Pantalla completa y sonido</button>`);
 function tele() {
   const r = v.round;
   if (v.phase === "stage") return `<section class="wide">${flow(0)}<h1>${question()}</h1><p>${rule()}</p>${trio("l")}<p class="pts">Escuchad la canción. Después hablan por turnos ${esc(names(r.cands))}, y los demás preguntáis.</p>${soundBtn()}</section>`;
   if (v.phase === "vote") return `<section class="wide">${flow(1)}<h1>¡A votar en el móvil!</h1><p>${rule()}</p>${trio("l")}<div class="names">${r.voters.map((k) => `<span class="${P(k).voted ? "on" : ""}">${pic(k, "s")}${esc(nameOf(k))}</span>`).join("")}</div></section>`;
-  if (v.phase === "reveal") return `<section>${flow(2)}${revealBox()}</section><section><div class="card"><h2>Clasificación</h2>${rank(10)}</div>${v.left ? "" : `<p class="pts">Era la última canción.</p>`}</section>`;
+  if (v.phase === "reveal") return `<section>${flow(2)}${revealBox()}</section><section><div class="card"><h2>Clasificación</h2>${rank(14)}</div>${v.left ? "" : `<p class="pts">Era la última canción.</p>`}</section>`;
   if (v.phase === "battle") {
     const b = v.battle, w = buzzer(), board = `<section><div class="card"><h2>Marcador</h2>${teamBoard()}</div></section>`;
     if (!b) return `<section><h1>Batalla de generaciones</h1>${teamList()}</section>${board}`;
@@ -307,7 +323,7 @@ function tele() {
   }
   if (v.phase === "end") {
     const s = sorted(), win = s.filter((p) => p.score === s[0].score), low = s.filter((p) => p.score === s.at(-1).score);
-    return `<section><p>${win.length > 1 ? "Empate entre" : "Gana la noche"}</p><div class="row">${win.slice(0, 3).map((p) => pic(p.k, "l")).join("")}</div><h1>${esc(list(win.map((p) => p.name)))}</h1><p class="pts">con ${pl(s[0]?.score ?? 0, "punto", "puntos")}</p>${low.length < 4 && low[0]?.score < s[0]?.score ? `<p>${esc(list(low.map((p) => p.name)))} ${low.length > 1 ? "tienen" : "tiene"} que bailar la canción que elija quien ha ganado.</p>` : ""}</section><section><div class="card"><h2>Clasificación final</h2>${rank(12)}</div>${v.teams.length ? `<div class="card"><h2>Batalla de generaciones</h2>${teamBoard()}</div>` : ""}</section>`;
+    return `<section><p>${win.length > 1 ? "Empate entre" : "Gana la noche"}</p><div class="row">${win.slice(0, 3).map((p) => pic(p.k, "l")).join("")}</div><h1>${esc(list(win.map((p) => p.name)))}</h1><p class="pts">con ${pl(s[0]?.score ?? 0, "punto", "puntos")}</p>${low.length < 4 && low[0]?.score < s[0]?.score ? `<p>${esc(list(low.map((p) => p.name)))} ${low.length > 1 ? "tienen" : "tiene"} que bailar la canción que elija quien ha ganado.</p>` : ""}</section><section><div class="card"><h2>Clasificación final</h2>${rank(14)}</div>${v.teams.length ? `<div class="card"><h2>Batalla de generaciones</h2>${teamBoard()}</div>` : ""}</section>`;
   }
   const crew = v.players.filter((p) => p.phone);
   return `<section><h1>La Canción Secreta</h1><p>${v.rounds ? "¿Llegas ahora? Escanea y entra." : "Escanea con la cámara del móvil: tu nombre, un selfie y dos canciones. ¡Que nadie las vea!"}</p>
@@ -352,10 +368,12 @@ document.addEventListener("click", async (e) => {
     if (act({ t: "song", kind, ...s })) { $("q").value = ""; $("q").blur(); found = { q: "", list: null }; ui.edit = null; showResults(); toast("Guardada en secreto"); paint(); top(); }
   } else if (a === "edit") { ui.edit = k; paint(); top(); }
   else if (a === "noedit") { ui.edit = null; paint(); }
+  else if (a === "player") { ui.player = true; paint(); }
   else if (a === "sound") {
     // Un silencio dentro del toque deja desbloqueado este reproductor (Safari lo exige).
     audio.src = "data:audio/wav;base64,UklGRiYAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQIAAACAgA==";
     try { await audio.play(); } catch {}
+    try { await document.documentElement.requestFullscreen?.(); } catch {}
     ui.sound = true; nowKey = ""; paint();
   } else if (a === "plus" || a === "minus") act({ t: "points", k, d: a === "plus" ? 1 : -1 });
   else if (a === "photo" || a === "selfie") choosePhoto(k, a === "selfie");

@@ -8,6 +8,9 @@
 <meta property="og:title" content="La Canción Secreta">
 <meta property="og:description" content="Elige dos canciones en secreto, miente bien y adivina quién dice la verdad.">
 <meta name="robots" content="noindex">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#b4132b">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='16' fill='%23240410'/%3E%3Ccircle cx='16' cy='16' r='7' fill='%23ffc93c'/%3E%3Ccircle cx='16' cy='16' r='2' fill='%23240410'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -68,22 +71,34 @@ summary{cursor:pointer;min-height:44px;display:flex;align-items:center;color:#f3
 #bar:empty{display:none}#bar{position:fixed;left:0;right:0;bottom:0;background:var(--ink);border-top:3px solid var(--gold);padding:12px 16px max(12px,env(safe-area-inset-bottom));display:grid;gap:8px;z-index:5;font-size:15px}
 #bar>*{max-width:560px;width:100%;margin-inline:auto}#bar .row{justify-content:center}#bar a:not(.btn){padding:10px}
 .btn.go{background:var(--gold);color:var(--ink);font-weight:800}
-.hasbar main{padding-bottom:240px}.hasbar #toast{bottom:190px}
-/* tele */
-.tv .wide{grid-column:1/-1}.tv .wide>.pts{background:var(--ink);border-radius:14px;padding:.6em 1em;justify-self:start;max-width:64ch}.tv .song img,.tv .disc{width:5em;height:5em}.tv .flow,.tv .say{font-size:1em}.tv button.go{justify-self:start;font-size:1em;padding:.7em 1.2em}.tv .rev{justify-items:start}
-.tv .pic.s{width:1.9em}.tv .pic.l{width:min(20vw,27vh);font-size:min(9vw,12vh)}.tv .trio{gap:4vw;justify-content:flex-start}.tv .trio>div{flex:0 0 auto}.names span{display:inline-flex;align-items:center;gap:8px}
-.tv{max-width:none;min-height:100vh;padding:4vh 4vw;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:4vw;align-items:center;font-size:clamp(18px,1.8vw,30px)}
-.tv h1{font-size:clamp(46px,7vw,120px)}.tv h2{font-size:clamp(28px,3vw,52px)}
-.tv h3{font-size:1.25em}.url{background:var(--ink);border-radius:12px;padding:8px 14px;justify-self:start;font-weight:600;overflow-wrap:anywhere}
-.tv section{display:grid;gap:3vh}
-.tv .card{padding:2.4vw}
-.tv .rank b{font-size:1.25em}
-.qr{background:#fff;border-radius:22px;padding:14px;width:min(100%,56vh)}.qr svg{display:block;width:100%;height:auto}
-.names{display:flex;flex-wrap:wrap;gap:10px}.names span{background:var(--deep);border-radius:12px;padding:6px 14px}
-.names .on{background:var(--gold);color:var(--ink);font-weight:600}
-.tv~.vinyl{opacity:.9;right:-16%;bottom:-40%;width:62vw}
+.hasbar #toast{bottom:190px}
+/* móvil: cada paso llena la pantalla */
+.phone{min-height:100vh;min-height:100dvh;align-content:start;padding:max(22px,env(safe-area-inset-top)) 18px max(28px,env(safe-area-inset-bottom))}
+.phone.full{align-content:center;gap:24px;font-size:19px}.phone.full h1{font-size:clamp(42px,13vw,60px)}.phone.full .steps{align-self:start}
+.phone.full>button{min-height:64px;font-size:20px}.phone .note{font-size:20px;padding:18px}
+.phone .song img,.phone .song .disc{width:72px;height:72px}.phone .hit .song img{width:56px;height:56px}
+.phone .say{font-size:15px;padding:6px 9px;white-space:nowrap}
+.picks{display:grid;gap:12px}.picks button{justify-content:flex-start;gap:18px;padding:12px 18px;font:400 28px/1.1 Shrikhand,Georgia,serif;border-radius:24px;text-align:left;overflow-wrap:anywhere}.picks .pic{width:clamp(76px,14vh,120px);font-size:40px}
+.hasbar .phone{padding-bottom:calc(var(--bar,200px) + 20px)}
+.ask{min-height:100dvh;align-content:center;max-width:760px;text-align:center;justify-items:center}.ask .grid{width:100%}.ask .btn{min-height:130px;font-size:24px}.ask h1{font-size:72px}
+/* tele: todo cabe siempre en la pantalla; --f lo ajusta client.js */
+.tv{max-width:none;width:100%;height:100vh;height:100dvh;overflow:hidden;padding:2.2em 3em;font-size:var(--f,22px);grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:3em;align-items:center}
+.tv h1{font-size:3.7em}.tv h2{font-size:1.7em}.tv h3{font-size:1.35em}
+.tv section{display:grid;gap:1.05em;align-content:center}.tv .card{padding:1.3em;gap:.8em;border-radius:1.2em}
+.tv .wide{grid-column:1/-1;justify-items:center;text-align:center;gap:1.2em}.tv .wide>.pts{background:var(--ink);border-radius:.8em;padding:.6em 1.1em}
+.tv .pic.s{width:1.9em;font-size:1em}.tv .names .pic.s{width:1.7em}.tv .pic.l{width:8em;font-size:1em}.tv .wide .pic.l{width:10.5em}.tv span.pic.l{font-size:3.4em;width:2.35em}.tv .wide span.pic.l{width:3.1em}
+.tv .trio{gap:3.5em;justify-content:center}.tv .trio>div{flex:0 0 auto;gap:.5em}.tv .say{font-size:1.15em;padding:.3em .8em}
+.tv .flow{font-size:1em;gap:.5em}.tv .flow span{padding:.25em .8em}.tv .names{gap:.5em}.tv .names span{display:inline-flex;align-items:center;gap:.45em;padding:.3em .8em;border-radius:.7em}
+.tv .wide .names{justify-content:center}.tv .wide h1{font-size:4em}
+.tv .rank{gap:.4em}.tv .rank li{padding-top:.4em;gap:.6em}.tv .rank b{font-size:1.25em}.tv .rank.two{grid-template-columns:repeat(2,minmax(0,1fr));column-gap:1.6em}.tv .rank.two li:nth-child(2){border:0;padding-top:0}
+.tv .song img,.tv .disc{width:4.6em;height:4.6em}.tv .rev{justify-items:start}.tv button.go{font-size:1em;padding:.7em 1.3em;justify-self:start}.tv .wide button.go{justify-self:center}
+.tv .qr{width:min(100%,60vh);justify-self:center;border-radius:1em}.tv .url{justify-self:center;font-size:1.15em}
+.qr{background:#fff;border-radius:22px;padding:14px}.qr svg{display:block;width:100%;height:auto}
+.names{display:flex;flex-wrap:wrap;gap:10px}.names span{background:var(--deep);border-radius:12px;padding:6px 14px}.names .on{background:var(--gold);color:var(--ink);font-weight:600}
+.url{background:var(--ink);border-radius:12px;padding:8px 14px;font-weight:600;overflow-wrap:anywhere}
+.istv{overflow:hidden}.istv .vinyl{opacity:.9;right:-16vw;bottom:-32vw;width:62vw}
 .spin .vinyl{animation:t 7s linear infinite}@keyframes t{to{rotate:1turn}}
-@media(max-width:760px){.tv{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:700px){.istv{overflow:auto}.tv{height:auto;min-height:100dvh;overflow:visible;padding:24px 18px;grid-template-columns:minmax(0,1fr)}.tv .trio{gap:1.2em}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
