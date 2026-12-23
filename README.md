@@ -12,10 +12,9 @@ saca a tres personas:
 
 Cada móvil le dice en secreto a su dueño qué le toca; la tele no lo enseña.
 
-Los demás votan en el móvil. Acertar son 2 puntos; engañar o convencer, 1 por
-persona, hasta 3. Quien organiza juega como los demás y avanza con un botón.
-El segundo juego usa la anécdota que escribe cada uno: tres personas la cuentan
-como suya. Quien saca más votos gana 2 puntos si es suya y 3 si ha colado.
+Los demás votan en el móvil. Acertar es 1 punto; ser de los tres y cumplir, 2. Quien organiza juega como los demás y avanza con un botón.
+Hay dos juegos más con lo que escribe cada uno, algo curioso que le pasó y algo
+que odia a muerte: tres personas lo defienden como suyo. También se pueden mezclar.
 Aparte hay una batalla de generaciones por equipos, con pulsador.
 
 ## Pantallas

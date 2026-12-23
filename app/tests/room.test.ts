@@ -104,8 +104,9 @@ async function table(n = 5) {
     act(c[id], { t: "photo", k: me, data: JPG });
     act(c[id], { t: "song", kind: "verdad", title: "V-" + id, artist: "x", preview: "https://audio-ssl.itunes.apple.com/a/b.m4a", art: "javascript:alert(1)" });
     act(c[id], { t: "song", kind: "oculta", title: "O-" + id, artist: "x", preview: "https://audio-ssl.itunes.apple.com/a/b.m4a" });
-    act(c[id], { t: "story", text: "Anecdota larga y secreta de " + id });
-    await last(c[id], (v) => v.me.ready && v.me.story, "ready");
+    act(c[id], { t: "text", kind: "anecdotas", text: "Anecdota larga y secreta de " + id });
+    act(c[id], { t: "text", kind: "odios", text: "Odio las aceitunas, firmado " + id });
+    await last(c[id], (v) => v.me.ready && v.me.texts.odios, "ready");
   }
   act(c.ana, { t: "host", pin: "1234" });
   const v = await last(c.ana, (x) => x.isHost && x.readyCount === n, "host");
@@ -150,44 +151,59 @@ describe("la cancion secreta", () => {
       const says = end.round.reveal.claim.length;
       expect([1, 3]).toContain(says);
       fmts.add(says + title[0]);
-      expect(end.round.reveal.gains[k[crowd[0]!]]).toBe(2);
+      expect(end.round.reveal.gains[k[crowd[0]!]]).toBe(1);
       expect(end.round.reveal.gains[k[crowd[1]!]]).toBeUndefined();
-      expect(end.round.reveal.gains[k[owner]]).toBe(1);
+      expect(end.round.reveal.gains[k[owner]]).toBe(title[0] === "V" ? 2 : undefined);
     }
     expect(seen.size).toBe(10);
     expect(fmts.has("3O")).toBe(false);
     c.ana.frames.length = 0;
     act(c.ana, { t: "next" });
-    expect((await c.ana.error()).error).toMatch(/No quedan/);
+    expect((await c.ana.error()).error).toMatch(/No queda nada/);
     expect(JSON.stringify(c.beto.frames)).not.toMatch(/pid-ana|1234|javascript/);
   });
 
-  it("anecdotas: todos la cuentan como suya, gana quien mas votos saca y nadie sabe de quien es", async () => {
+  it("textos y mezcla: alterna juegos, reparte salidas y puntua igual para todos", async () => {
     const { c, k, ids, name } = await table();
     c.beto.frames.length = 0;
-    act(c.beto, { t: "game", game: "anecdotas" });
+    act(c.beto, { t: "game", game: "odios" });
     expect((await c.beto.error()).error).toMatch(/organiza/);
-    act(c.ana, { t: "game", game: "anecdotas" });
-    expect((await last(c.ana, (x) => x.game === "anecdotas", "game")).left).toBe(5);
-    for (let i = 0; i < 5; i++) {
+    act(c.ana, { t: "game", game: "odios" });
+    expect((await last(c.ana, (x) => x.game === "odios", "game")).left).toBe(5);
+    act(c.ana, { t: "game", game: "mezcla" });
+    expect((await last(c.ana, (x) => x.game === "mezcla", "game")).left).toBe(20);
+    const times: any = Object.fromEntries(ids.map((x) => [x, 0]));
+    const games: string[] = [];
+    for (let i = 0; i < 20; i++) {
       act(c.ana, { t: "next" });
       const r = (await last(c.ana, (x) => x.phase === "stage" && x.rounds === i + 1, "stage")).round;
-      const stage = r.cands.map(name), owner = ids.find((x) => r.text.endsWith(x))!;
-      expect(stage).toContain(owner);
-      for (const id of stage) expect((await last(c[id], (x) => x.phase === "stage" && x.rounds === i + 1, "s")).round.role).toEqual({ owner: id === owner, claim: true, song: null });
+      const stage = r.cands.map(name);
+      stage.forEach((x: string) => times[x]++);
+      const n = Object.values(times) as number[];
+      if (i < 10) { expect(Math.max(...n) - Math.min(...n)).toBeLessThanOrEqual(1); if (i) expect(r.game).not.toBe(games.at(-1)); }
+      games.push(r.game);
       const crowd = ids.filter((x) => !stage.includes(x));
-      expect((await last(c[crowd[0]!], (x) => x.phase === "stage" && x.rounds === i + 1, "s")).round.role).toBeNull();
+      const roles: any = {};
+      for (const id of stage) roles[id] = (await last(c[id], (x) => x.phase === "stage" && x.rounds === i + 1, "s")).round.role;
+      const owner = stage.find((x: string) => roles[x].owner)!;
+      if (r.game !== "canciones") {
+        expect(r.text.endsWith(owner)).toBe(true);
+        expect(r.text.startsWith(r.game === "odios" ? "Odio" : "Anecdota")).toBe(true);
+        expect(stage.every((x: string) => roles[x].claim)).toBe(true);
+      }
       act(c.ana, { t: "tovote" });
-      await last(c[crowd[0]!], (x) => x.phase === "vote", "vote");
-      // Ronda par: gana el dueño. Impar: cuela un impostor.
+      await last(c[crowd[0]!], (x) => x.phase === "vote" && x.rounds === i + 1, "vote");
       const pick = i % 2 ? r.cands.find((x: string) => x !== k[owner]) : k[owner];
       act(c[crowd[0]!], { t: "vote", who: pick });
       expect((await last(c[stage[0]], (x) => x.round.votes === 1, "tally")).round.tally).toEqual([{ k: k[crowd[0]!], who: pick }]);
       act(c[crowd[1]!], { t: "vote", who: pick });
-      const g = (await last(c.ana, (x) => x.phase === "reveal", "reveal")).round.reveal;
-      expect(g.by).toBe(k[owner]);
-      expect(g.gains).toEqual(i % 2 ? { [pick]: 3 } : { [pick]: 2, [k[crowd[0]!]]: 1, [k[crowd[1]!]]: 1 });
+      const g = (await last(c.ana, (x) => x.phase === "reveal" && x.rounds === i + 1, "reveal")).round.reveal;
+      const want: any = {};
+      if (pick === k[owner]) { want[k[crowd[0]!]] = want[k[crowd[1]!]] = 1; if (roles[owner].claim) want[pick] = 2; }
+      else { want[pick] = 2; if (!roles[owner].claim) want[k[owner]] = 2; }
+      expect(g.gains).toEqual(want);
     }
+    expect(games.filter((x) => x === "canciones").length).toBe(10);
     expect((await last(c.ana, () => true, "x")).left).toBe(0);
   });
 

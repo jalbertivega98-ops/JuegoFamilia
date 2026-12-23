@@ -14,7 +14,7 @@ const link = (m) => {
   return u.href + (m ? (u.search ? "&" : "?") + m : "");
 };
 
-const VER = 11;
+const VER = 12;
 // Al rellenar no se explica para qué es nada: forma parte de la gracia.
 const KINDS = {
   verdad: { t: "Una canción muy tuya", d: "La que te define o te trae un buen recuerdo." },
@@ -22,7 +22,22 @@ const KINDS = {
 };
 const GAMES = {
   canciones: { t: "¿De quién es la canción?", d: "Suena una canción y salen tres. Unos la defienden, otros la niegan." },
-  anecdotas: { t: "¿A quién le pasó?", d: "Sale una anécdota y tres personas la cuentan como suya. Se vota a quién creéis." },
+  anecdotas: { t: "¿A quién le pasó?", d: "Sale algo curioso y tres personas lo cuentan como suyo." },
+  odios: { t: "¿Quién lo odia a muerte?", d: "Sale algo odiado y tres personas defienden por qué no lo soportan." },
+  mezcla: { t: "Un poco de todo", d: "La app va alternando los tres juegos hasta que se acabe todo." },
+};
+// Lo que escribe cada uno: cómo se pide y cómo se juega.
+const TEXTS = {
+  anecdotas: {
+    t: "Algo curioso que te haya pasado", d: "En dos o tres frases y en primera persona. Sin nombres ni pistas de quién eres.", ph: "Una vez me quedé encerrado en…", min: 20,
+    q: "¿A quién le pasó esto?", rule: "Los tres dirán que les pasó a ellos. Solo a uno le pasó de verdad.", how: "Por turnos, cada uno cuenta cómo fue. Los demás, preguntad todo lo que queráis.",
+    by: "Le pasó a…", mine: "Es lo tuyo: cuéntalo con detalles para que te crean.", fake: "No te pasó a ti, pero di que sí e invéntate los detalles.",
+  },
+  odios: {
+    t: "Algo que odies a muerte", d: "Una manía, una comida, una costumbre… y por qué te pone de los nervios. Que no sea nadie de la familia.", ph: "Que mastiquen con la boca abierta, porque…", min: 6,
+    q: "¿Quién odia esto a muerte?", rule: "Los tres dirán que lo odian. Solo uno lo ha escrito.", how: "Por turnos, cada uno explica por qué no lo soporta. Los demás, preguntad todo lo que queráis.",
+    by: "Lo odia…", mine: "Es lo tuyo: explica por qué lo odias tanto para que te crean.", fake: "No es tuyo, pero di que lo odias e invéntate por qué.",
+  },
 };
 const TEAMS = ["Los Turrones", "Los Polvorones", "Los Mazapanes"];
 const TESTS = {
@@ -155,9 +170,9 @@ const missing = () => v.players.filter((p) => !p.ready);
 
 /** Las tres personas que salen. Lo que dice cada una no se enseña: lo cuentan ellas. */
 const trio = (size) => `<div class="trio">${v.round.cands.map((k) => `<div>${pic(k, size)}<h3>${esc(nameOf(k))}</h3></div>`).join("")}</div>`;
-const isTale = () => v.round.game === "anecdotas";
-const question = () => (isTale() ? "¿A quién le pasó esto?" : "¿De quién es esta canción?");
-const rule = () => (isTale() ? "Los tres dirán que les pasó a ellos. Solo a uno le pasó de verdad." : "Es de uno de los tres. Alguno puede mentir para quedársela, o para esconderse.");
+const isTale = () => TEXTS[v.round.game];
+const question = () => isTale()?.q || "¿De quién es esta canción?";
+const rule = () => (isTale() ? isTale().rule : "Es de uno de los tres. Alguno puede mentir para quedársela, o para esconderse.");
 const quote = () => (isTale() ? `<blockquote>${esc(v.round.text)}</blockquote>` : "");
 /** Las tres personas con las caras de quienes les van votando. */
 const podium = () => `<div class="trio">${v.round.cands.map((k) => {
@@ -178,7 +193,7 @@ function story() {
 }
 const revealBox = () => {
   const x = v.round.reveal;
-  return `<div class="card rev"><p class="muted">${isTale() ? "Le pasó a…" : "Era de…"}</p>${pic(x.by, "l")}<p class="big who">${esc(nameOf(x.by))}</p><p>${story()}</p>${x.song ? songCard(x.song) : quote()}
+  return `<div class="card rev"><p class="muted">${isTale()?.by || "Era de…"}</p>${pic(x.by, "l")}<p class="big who">${esc(nameOf(x.by))}</p><p>${story()}</p>${x.song ? songCard(x.song) : quote()}
   <p class="muted">${x.right.length ? `Acertó: ${esc(names(x.right))}`.replace("Acertó", x.right.length > 1 ? "Acertaron" : "Acertó") : "¡No lo ha acertado nadie!"}</p></div>`;
 };
 // Botón que pide un segundo toque para lo que no tiene vuelta atrás.
@@ -189,7 +204,13 @@ const sure = (a, k, t, ask = "¿Seguro? Toca otra vez") =>
 const deck = `<svg class="deck" viewBox="0 0 320 236" role="img" aria-label="Un tocadiscos girando"><rect x="8" y="22" width="304" height="206" rx="26" fill="#240410"/><rect x="8" y="22" width="304" height="194" rx="26" fill="#4a1226"/><circle cx="132" cy="120" r="88" fill="#240410"/><g class="disk"><circle cx="132" cy="120" r="83" fill="#16020a"/>${[74, 66, 58, 50, 42].map((n) => `<circle cx="132" cy="120" r="${n}" fill="none" stroke="#3a0a1c" stroke-width="2.5"/>`).join("")}<path d="M132 120 78 57a83 83 0 0 1 30-16zM132 120l54 63a83 83 0 0 1-30 16z" fill="#fff4e6" opacity=".1"/><circle cx="132" cy="120" r="33" fill="#ffc93c"/><text x="132" y="112" text-anchor="middle" font-family="Shrikhand,Georgia,serif" font-size="34" fill="#240410" dy="21">?</text></g><circle cx="132" cy="120" r="3" fill="#fff4e6"/><g class="arm"><path d="M268 62v70l-62 42" fill="none" stroke="#fff4e6" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><rect x="190" y="164" width="26" height="15" rx="4" fill="#ffc93c" transform="rotate(-34 203 171)"/><circle cx="268" cy="60" r="17" fill="#fff4e6"/><circle cx="268" cy="60" r="7" fill="#b4132b"/></g><g class="eq" fill="#ffc93c">${[0, 1, 2, 3].map((n) => `<rect x="${244 + n * 14}" y="168" width="9" height="34" rx="3" style="animation-delay:-${n * 0.37}s"/>`).join("")}</g></svg>`;
 
 // ── móvil: siempre una sola cosa que hacer ──
-const steps = (n) => `<p class="steps" aria-label="Paso ${n} de 5">${["Nombre", "Foto", "Canción", "Otra más", "Anécdota"].map((t, i) => `<span class="${i + 1 < n ? "ok" : i + 1 === n ? "on" : ""}">${t}</span>`).join("")}</p>`;
+const steps = (n) => `<div class="steps"><p>Paso ${n} de 6</p><div aria-hidden="true">${"<i></i>".repeat(6).replace(/<i>/g, (m, at) => (at / 7 < n ? '<i class="on">' : m))}</div></div>`;
+/** Pantalla para escribir un texto (nuevo o cambiando el que había). */
+const writer = (g, n) => {
+  const x = TEXTS[g], old = v.me.texts[g];
+  return `${n ? steps(n) : ""}<h1>${x.t}</h1><p>${x.d}</p>
+    <form data-f="text" data-k="${g}" class="card"><label>Escríbelo aquí<textarea id="t-${g}" rows="5" maxlength="300" placeholder="${x.ph}">${esc(old?.text || "")}</textarea></label><button class="go">Guardar en secreto</button></form>${old ? `<button data-a="noedit">Dejar lo que tenía</button>` : ""}`;
+};
 const picker = (kind) => `<h1>${KINDS[kind].t}</h1><p>${KINDS[kind].d}</p>
   <div class="card"><label>Busca la canción<input id="q" data-kind="${kind}" maxlength="100" autocomplete="off" autocorrect="off" enterkeyhint="search" placeholder="Título y artista"></label><div id="res"></div></div>`;
 
@@ -200,7 +221,7 @@ function movil() {
     if (!ui.start) {
       const crew = v.players.filter((p) => p.photo);
       return `<div class="lights" aria-hidden="true">${"<i></i>".repeat(11)}</div>${deck}<h1>La Canción Secreta</h1>
-        <p class="lead">Un selfie, dos canciones y una anécdota. Lo demás, ya lo verás.</p>
+        <p class="lead">Un selfie, dos canciones y dos confesiones. Lo demás, ya lo verás.</p>
         ${crew.length ? `<div class="crew">${crew.slice(-6).map((p) => pic(p.k, "s")).join("")}<span>${esc(list(crew.length > 3 ? [...crew.slice(-2).map((p) => p.name), `${crew.length - 2} más`] : crew.map((p) => p.name)))} ya ${crew.length > 1 ? "están" : "está"} dentro</span></div>` : ""}
         <button class="go" data-a="start">¡Quiero jugar!</button>`;
     }
@@ -216,20 +237,23 @@ function movil() {
   if (!v.mySongs.verdad) return steps(3) + picker("verdad");
   if (!v.mySongs.oculta) return steps(4) + picker("oculta");
 
-  if (ui.edit === "story" || (!me.story && !["stage", "vote"].includes(v.phase))) return `${me.story ? "" : steps(5)}<h1>Algo que te haya pasado</h1><p>Una anécdota tuya, en dos o tres frases y contada en primera persona. Sin nombres ni pistas de quién eres.</p>
-    <form data-f="story" class="card"><label>Tu anécdota<textarea id="story" rows="6" maxlength="300" placeholder="Una vez me quedé encerrado en…">${esc(me.story?.text || "")}</textarea></label><button class="go">Guardar en secreto</button></form>${me.story ? `<button data-a="noedit">Dejar la que tenía</button>` : ""}`;
+  if (!["stage", "vote"].includes(v.phase)) {
+    if (!me.texts.anecdotas) return writer("anecdotas", 5);
+    if (!me.texts.odios) return writer("odios", 6);
+    if (TEXTS[ui.edit] && !me.texts[ui.edit].locked) return writer(ui.edit);
+  }
   if (v.phase === "stage" || v.phase === "vote") {
-    if (r.role && isTale()) return `<h1>${r.role.owner ? "Es la tuya" : "Hazla tuya"}</h1><p class="note">${r.role.owner ? "Cuéntala con detalles para que te crean. Si sacas más votos que nadie, ganas 2 puntos." : "No te pasó a ti, pero di que sí e invéntate los detalles. Si sacas más votos que nadie, ganas 3 puntos."}</p>${quote()}<p>${v.phase === "vote" ? "Los demás están votando. Aguanta la cara hasta el final." : `Hablad por turnos: ${esc(names(r.cands))}.`}</p><p class="muted">Que nadie te vea la pantalla.</p>`;
+    if (r.role && isTale()) return `<h1>${r.role.owner ? "¡Es lo tuyo!" : "Te toca mentir"}</h1><p class="note">${r.role.owner ? isTale().mine : isTale().fake} Si eres quien más votos saca, ganas 2 puntos.</p>${quote()}<p>${v.phase === "vote" ? "Los demás están votando. Aguanta la cara hasta el final." : `Hablad por turnos: ${esc(names(r.cands))}.`}</p><p class="muted">Que nadie te vea la pantalla.</p>`;
     if (r.role) {
       const { owner, claim } = r.role;
       const [t, d] = owner
-        ? claim ? ["Es tuya: defiéndela", "Di que es tuya y cuenta por qué. Ganas un punto por cada persona que te crea."] : ["Es tuya: ¡niégalo!", "Haz ver que no es tuya. Ganas un punto por cada persona que falle."]
-        : claim ? ["Te toca mentir", "No es tuya, pero di que sí. Invéntate por qué. Ganas un punto por cada persona que te crea."] : ["No es tuya", "Di la verdad: no es tuya. Pero ponte nervioso: ganas un punto por cada persona que te vote."];
-      return `<h1>${t}</h1><p class="note">${d}</p>${songCard(r.role.song)}<p>${v.phase === "vote" ? "Los demás están votando. Aguanta la cara hasta el final." : `Cuando acabe la canción, hablad por turnos: ${esc(names(r.cands))}.`}</p><p class="muted">Que nadie te vea la pantalla. Ganáis hasta 3 puntos.</p>`;
+        ? claim ? ["Es tuya: defiéndela", "Di que es tuya y cuenta por qué. Si eres quien más votos saca, ganas 2 puntos."] : ["Es tuya: ¡niégalo!", "Haz ver que no es tuya. Si el más votado es otro, ganas 2 puntos."]
+        : claim ? ["Te toca mentir", "No es tuya, pero di que sí e invéntate por qué. Si eres quien más votos saca, ganas 2 puntos."] : ["No es tuya", "Di la verdad: no es tuya. Pero ponte nervioso: si eres quien más votos saca, ganas 2 puntos."];
+      return `<h1>${t}</h1><p class="note">${d}</p>${songCard(r.role.song)}<p>${v.phase === "vote" ? "Los demás están votando. Aguanta la cara hasta el final." : `Cuando acabe la canción, hablad por turnos: ${esc(names(r.cands))}.`}</p><p class="muted">Que nadie te vea la pantalla.</p>`;
     }
     if (v.phase === "stage") return `<h1>Escucha y fíjate bien</h1><p>${rule()}</p>${quote()}${trio("m")}<p class="muted">Hazles preguntas a los tres: enseguida votas.</p>`;
     return `<h1>${question()}</h1><p>${isTale() ? "Vota a quien te haya convencido." : "Vota a quien creas que la eligió, diga lo que diga."}</p><div class="picks">${r.cands.map((k) => `<button data-a="vote" data-k="${k}" class="${r.mine === k ? "on" : ""}" aria-pressed="${r.mine === k}">${pic(k, "m")}${esc(nameOf(k))}</button>`).join("")}</div>
-      <p class="muted">${r.mine ? "Votado. Puedes cambiarlo hasta que voten todos." : (isTale() ? "Acertar es 1 punto." : "Acertar son 2 puntos.")}</p>`;
+      <p class="muted">${r.mine ? "Votado. Puedes cambiarlo hasta que voten todos." : "Acertar es 1 punto."}</p>`;
   }
   if (v.phase === "reveal") {
     const g = r.reveal.gains[me.k] || 0;
@@ -249,7 +273,7 @@ function movil() {
   return `<div class="row">${pic(me.k, "m")}<h1 class="sp">¡Listo, ${esc(me.name)}!</h1></div>
     <p>${v.rounds ? "Espera a la siguiente ronda." : "Ya está todo. No le cuentes a nadie lo que has puesto: luego sabrás por qué."}</p>
     ${Object.entries(KINDS).map(([kind, K]) => `<div class="card"><h2>${K.t}</h2>${songCard(v.mySongs[kind])}${v.mySongs[kind].locked ? `<p class="muted">Ya ha sonado</p>` : `<button class="sm" data-a="edit" data-k="${kind}">Cambiarla</button>`}</div>`).join("")}
-    <div class="card"><h2>Tu anécdota</h2><p>${esc(me.story.text)}</p>${me.story.locked ? `<p class="muted">Ya ha salido</p>` : `<button class="sm" data-a="edit" data-k="story">Cambiarla</button>`}</div>
+    ${Object.entries(TEXTS).map(([g, x]) => `<div class="card"><h2>${x.t}</h2><p>${esc(me.texts[g].text)}</p>${me.texts[g].locked ? `<p class="muted">Ya ha salido</p>` : `<button class="sm" data-a="edit" data-k="${g}">Cambiarlo</button>`}</div>`).join("")}
     <button class="sm" data-a="selfie" data-k="${me.k}">Hacerme otra foto</button>
     ${v.rounds ? `<div class="card"><h2>Clasificación</h2>${rank()}</div>` : ""}`;
 }
@@ -266,13 +290,13 @@ function control() {
   const r = v.round, m = missing();
   const go = (a, t, off) => `<button class="go" data-a="${a}" ${off ? "disabled" : ""}>${t}</button>`;
   const cue = r?.cue && v.phase === "stage" ? `<p class="cue">Pon tú la música: <b>${esc(r.cue.title)}</b>, ${esc(r.cue.artist)}</p>` : "";
-  const next = { cue, main: v.left > 0 ? go("next", `${v.game === "anecdotas" ? "Siguiente anécdota" : "Siguiente canción"} (quedan ${v.left})`) : go("end", "Ver quién ha ganado"), more: v.left > 0 ? sure("end", "", "Acabar ya") : "" };
+  const next = { cue, main: v.left > 0 ? go("next", `Siguiente ronda (quedan ${v.left})`) : go("end", "Ver quién ha ganado"), more: v.left > 0 ? sure("end", "", "Acabar ya") : "" };
   if (v.phase === "stage") return { cue, title: "Están hablando", text: "Cuando los tres hayan contado su historia, abre la votación.", main: go("tovote", "Ya han hablado: a votar"), more: `${isTale() ? "" : `<button class="sm" data-a="replay">Repetir la música</button>`}${sure("skip", "", "Saltar ronda")}` };
   if (v.phase === "vote") {
     const w = r.voters.filter((k) => !P(k).voted);
     return { cue, title: "Están votando", text: `Han votado ${r.votes} de ${r.voters.length}. Se cierra solo cuando voten todos.`, main: "", more: sure("reveal", "", w.length && w.length < 4 ? `Cerrar sin ${esc(names(w))}` : "Cerrar ya") };
   }
-  if (v.phase === "reveal") return { ...next, title: `Era ${isTale() ? "la anécdota " : ""}de ${esc(nameOf(r.reveal.by))}`, text: "Comentadlo, y cuando queráis, seguid." };
+  if (v.phase === "reveal") return { ...next, title: `Era de ${esc(nameOf(r.reveal.by))}`, text: "Comentadlo, y cuando queráis, seguid." };
   if (v.phase === "end") return { cue, title: "Partida terminada", text: "", main: "", more: `<button class="sm" data-a="lobby">Seguir jugando</button>` };
   if (v.rounds) return { ...next, title: "En pausa", text: `Lleváis ${pl(v.rounds, "ronda", "rondas")}.` };
   const who = m.length ? ` Falta: ${esc(names(m.slice(0, 5).map((p) => p.k)))}${m.length > 5 ? " y más" : ""}.` : "";
@@ -315,7 +339,7 @@ function showResults() {
 }
 
 // ── ajustes de quien organiza ──
-const status = (p) => (p.ready ? "Listo" : !p.phone ? "No ha entrado" : !p.photo ? "Le falta la foto" : p.done ? "Le falta la anécdota" : p.songs ? "Le falta 1 canción" : "Le faltan 2 canciones");
+const status = (p) => (p.ready ? "Listo" : !p.phone ? "No ha entrado" : !p.photo ? "Le falta la foto" : p.done ? (p.texts ? "Le falta 1 texto" : "Le faltan 2 textos") : p.songs ? "Le falta 1 canción" : "Le faltan 2 canciones");
 const fold = (id, title, hint, body) => `<div class="card fold"><button class="head" data-a="fold" data-k="${id}" aria-expanded="${ui.fold === id}"><span><b>${title}</b><small>${hint}</small></span><i aria-hidden="true">${ui.fold === id ? "−" : "+"}</i></button>${ui.fold === id ? body : ""}</div>`;
 function person() {
   const p = P(ui.person);
@@ -370,7 +394,7 @@ function qr() {
 const flow = (n) => `<p class="flow">${[isTale() ? "Contar" : "Escuchar y hablar", "Votar", "Descubrir"].map((t, i) => `<span class="${i === n ? "on" : ""}">${t}</span>`).join("")}</p>`;
 function tele() {
   const r = v.round;
-  if (v.phase === "stage") return `<section class="wide">${flow(0)}<h1>${question()}</h1>${quote() || `<p>${rule()}</p>`}${trio("l")}<p class="pts">${isTale() ? "Por turnos, cada uno cuenta cómo fue. Los demás, preguntad todo lo que queráis." : "Escuchad la canción. Después, por turnos, cada uno dice si es suya o no, y los demás preguntáis."}</p></section>`;
+  if (v.phase === "stage") return `<section class="wide">${flow(0)}<h1>${question()}</h1>${quote() || `<p>${rule()}</p>`}${trio("l")}<p class="pts">${isTale() ? isTale().how : "Escuchad la canción. Después, por turnos, cada uno dice si es suya o no, y los demás preguntáis."}</p></section>`;
   if (v.phase === "vote") {
     const w = r.voters.filter((k) => !P(k).voted);
     return `<section class="wide">${flow(1)}<h1>¡A votar en el móvil!</h1><p>${question()}</p>${podium()}<p class="pts">${w.length > 5 ? `Han votado ${r.votes} de ${r.voters.length}` : w.length ? `Falta: ${esc(names(w))}` : "¡Todos han votado!"}</p></section>`;
@@ -387,7 +411,7 @@ function tele() {
     return `<section><p>${win.length > 1 ? "Empate entre" : "Gana la noche"}</p><div class="row">${win.slice(0, 3).map((p) => pic(p.k, "l")).join("")}</div><h1>${esc(list(win.map((p) => p.name)))}</h1><p class="pts">con ${pl(s[0]?.score ?? 0, "punto", "puntos")}</p>${low.length < 4 && low[0]?.score < s[0]?.score ? `<p>${esc(list(low.map((p) => p.name)))} ${low.length > 1 ? "tienen" : "tiene"} que bailar la canción que elija quien ha ganado.</p>` : ""}</section><section><div class="card"><h2>Clasificación final</h2>${rank(14)}</div>${v.teams.length ? `<div class="card"><h2>Batalla de generaciones</h2>${teamBoard()}</div>` : ""}</section>`;
   }
   const crew = v.players.filter((p) => p.phone);
-  return `<section><h1>La Canción Secreta</h1><p>${v.rounds ? "¿Llegas ahora? Escanea y entra." : "Escanea con la cámara del móvil: un selfie, dos canciones y una anécdota. ¡Que nadie vea lo que pones!"}</p>
+  return `<section><h1>La Canción Secreta</h1><p>${v.rounds ? "¿Llegas ahora? Escanea y entra." : "Escanea con la cámara del móvil: un selfie, dos canciones y dos confesiones. ¡Que nadie vea lo que pones!"}</p>
     ${crew.length ? `<p class="pts">${pl(v.readyCount, "persona lista", "personas listas")} de ${crew.length}</p><div class="names">${crew.map((p) => `<span class="${p.ready ? "on" : ""}">${pic(p.k, "s")}${esc(p.name)}</span>`).join("")}</div>` : ""}</section>
     <section>${qr()}<p class="url">${esc(link().replace(/^https?:\/\/|\/$/g, ""))}</p></section>`;
 }
@@ -402,7 +426,7 @@ function music() {
     nowKey = key;
     clearInterval(fade);
     const song = key && v.music === "tele" ? r.preview : "";
-    if (!song) fade = setInterval(() => { if (audio.volume > 0.08) audio.volume -= 0.08; else { audio.pause(); clearInterval(fade); ambient(); } }, 60);
+    if (!song) fade = setInterval(() => { if (audio.volume > 0.03) audio.volume -= 0.03; else { audio.pause(); clearInterval(fade); ambient(); } }, 60);
     else { audio.pause(); audio.volume = 0; audio.src = song; audio.load(); }
     // Al salir los tres: 3, 2, 1 y la canción entra poco a poco.
     if (key && v.phase === "stage" && r.play === 1) countdown(() => { if (key === nowKey && song) enter(4500); else ambient(); });
@@ -436,6 +460,15 @@ function enter(ms) {
     else if (e.name !== "AbortError") { toast("Esta canción no se ha podido cargar. Prueba «Repetir la música»"); ambient(); }
   });
 }
+// La canción se apaga en sus últimos segundos mientras vuelve el fondo.
+const TAIL = 5;
+const ending = () => audio.duration > 12 && audio.duration - audio.currentTime < TAIL;
+if (MODE === "tele") audio.addEventListener("timeupdate", () => {
+  if (!nowKey || !ending() || audio.paused) return;
+  clearInterval(fade);
+  audio.volume = Math.min(audio.volume, Math.max(0, (audio.duration - audio.currentTime) / TAIL));
+  ambient();
+});
 if (MODE === "tele") for (const e of ["ended", "error", "pause"]) audio.addEventListener(e, () => v && ambient());
 
 // Fondo sintetizado: villancicos tradicionales en la espera, un ritmo tranquilo
@@ -494,21 +527,29 @@ function fanfare() {
   const t = ac.currentTime + 0.1;
   [[60, 0], [64, 0.13], [67, 0.26], [72, 0.4]].forEach(([m, d]) => { for (const [up, type] of [[0, "sawtooth"], [7, "triangle"]]) note(ac.destination, hz(m + up), t + d, d === 0.4 ? 1.1 : 0.22, type, 0.09); });
 }
+/** Volumen actual de un fondo, también si aún estaba subiendo. */
+const level = (g) => Math.min(1, (ac.currentTime - g.from) / g.rise);
 function ambient() {
-  const song = counting || (nowKey && audio.src.startsWith("https") && !audio.paused && !audio.ended);
-  const own = v.music === "dj" && (v.phase === "stage" || v.phase === "reveal") && v.round?.game !== "anecdotas";
+  const song = counting || (nowKey && audio.src.startsWith("https") && !audio.paused && !audio.ended && !ending());
+  const own = v.music === "dj" && (v.phase === "stage" || v.phase === "reveal") && !TEXTS[v.round?.game];
   const want = !ui.sound || song || own || v.phase === "battle" ? "" : v.phase === "vote" ? "vote" : v.phase === "stage" || v.phase === "reveal" ? "calm" : "lobby";
   if (want === mood || !ac) return;
   mood = want;
   clearInterval(loop);
-  // Cada fondo tiene su salida: al cambiar, la anterior se apaga y sus notas ya programadas no suenan.
-  const old = out;
-  old?.gain.setTargetAtTime(0, ac.currentTime, 0.12);
-  setTimeout(() => old?.disconnect(), 900);
+  // Cada fondo tiene su salida y nunca corta de golpe: el que se va baja durante
+  // la cuenta atrás y el que llega sube poco a poco.
+  const old = out, now = ac.currentTime, down = counting ? 2.8 : 2;
+  if (old) {
+    old.gain.cancelScheduledValues(now);
+    old.gain.setValueAtTime(level(old), now);
+    old.gain.linearRampToValueAtTime(0, now + down);
+    setTimeout(() => old.disconnect(), (down + 0.2) * 1000);
+  }
   if (!want) { out = null; return; }
-  const to = (out = ac.createGain());
-  to.gain.setValueAtTime(0, ac.currentTime);
-  to.gain.linearRampToValueAtTime(1, ac.currentTime + 1.2);
+  const to = (out = ac.createGain()), rise = want === "vote" ? 2 : 5;
+  Object.assign(to, { from: now, rise });
+  to.gain.setValueAtTime(0, now);
+  to.gain.linearRampToValueAtTime(1, now + rise);
   to.connect(ac.destination);
   let t = ac.currentTime + 0.1, turn = 0;
   const pass = () => { t += BEDS[want](to, t, turn++); };
@@ -588,9 +629,10 @@ $("app").addEventListener("submit", (e) => {
   e.preventDefault();
   const f = e.target.dataset.f, val = (id) => $(id).value.trim();
   if (f === "name") { if (!val("name")) return toast("Escribe tu nombre"); act({ t: "name", name: val("name") }); }
-  if (f === "story") {
-    if (val("story").length < 20) return toast("Cuéntalo con un poco más de detalle");
-    if (act({ t: "story", text: val("story") })) { $("story").blur(); ui.edit = null; toast("Guardada en secreto"); scrollTo(0, 0); }
+  if (f === "text") {
+    const g = e.target.dataset.k, id = `t-${g}`;
+    if (val(id).length < TEXTS[g].min) return toast("Cuéntalo con un poco más de detalle");
+    if (act({ t: "text", kind: g, text: val(id) })) { $(id).blur(); ui.edit = null; toast("Guardado en secreto"); scrollTo(0, 0); }
   }
   if (f === "take") act({ t: "take", code: val("code") });
   if (f === "host") act({ t: "host", pin: val("pin") });
