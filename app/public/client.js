@@ -14,7 +14,7 @@ const link = (m) => {
   return u.href + (m ? (u.search ? "&" : "?") + m : "");
 };
 
-const VER = 24;
+const VER = 25;
 // Al rellenar no se explica para qué es nada: forma parte de la gracia.
 const KINDS = {
   verdad: { t: "Una canción muy tuya", d: "La que te define o te trae un buen recuerdo." },
@@ -22,13 +22,13 @@ const KINDS = {
 };
 // `how` y `pts` salen en la tele y en el móvil al presentar cada juego.
 const GAMES = {
-  canciones: { t: "¿Quién la ha elegido?", d: "El rápido. Suena una canción y tocáis una cara. La siguiente sale sola.",
+  canciones: { t: "¿Quién la ha elegido?", d: "El rápido. Suena una canción y tocáis una cara.",
     how: ["Suena una canción que ha elegido alguien de aquí.", "Todos a la vez, toca en el móvil la cara de quien creas que es.", "Corre: quien acierta antes gana más. Si es la tuya, disimula y vota a otro."],
     pts: [["El primero en acertar", "+3"], ["El segundo", "+2"], ["Los demás que acierten", "+1"], ["Si es tuya y no te pillan", "+2"]] },
   anecdotas: { t: "¿A quién le pasó?", d: "Sale algo curioso y tres personas lo cuentan como suyo.",
     how: ["Sale algo que le pasó a alguien de aquí, y tres personas dicen que fue a ellas.", "Por turnos, cada una lo cuenta. Los demás, preguntad todo lo que queráis.", "Votad en el móvil a quien os convenza."],
     pts: [["Si aciertas de quién es", "+2"], ["Si eres quien más votos saca", "+3"]] },
-  epoca: { t: "¿Quién nació ese año?", d: "Salen tres cosas que pasaron un año, con una canción de entonces. La siguiente sale sola.",
+  epoca: { t: "¿Quién nació ese año?", d: "Salen tres cosas que pasaron un año, con una canción de entonces.",
     how: ["Salen tres cosas que pasaron en el mundo el mismo año, y suena una canción de entonces.", "Toca en el móvil la cara de quien creas que nació ese año. En la tele se ve a quién vota cada uno.", "Ganan los tres que más se acercan. Si hay empate, el más rápido. Si es tu año, disimula."],
     pts: [["Quien más se acerque", "+3"], ["El segundo", "+2"], ["El tercero", "+1"], ["Los demás que acierten justo", "+1"], ["Si es tu año y no te pillan", "+2"]] },
   apuesta: { t: "Me la juego", d: "Suena una canción y cada uno arriesga 1, 2 o 3 puntos.",
@@ -380,7 +380,6 @@ function control() {
     const w = r.voters.filter((k) => !P(k).voted);
     return { cue, title: "Están votando", text: `Han votado ${r.votes} de ${r.voters.length}. Se cierra solo${isTale() ? " cuando voten todos" : ", al votar todos o al acabarse el tiempo"}.`, main: "", more: (isTale() ? "" : `<button class="sm" data-a="replay">Repetir la música</button>`) + sure("reveal", "", w.length && w.length < 4 ? `Cerrar sin ${esc(names(w))}` : "Cerrar ya") };
   }
-  if (v.phase === "reveal" && v.due) return { ...next, title: isYear() ? `${r.reveal.year}: ${esc(names(r.reveal.all))}` : `Era de ${esc(nameOf(r.reveal.by))}`, text: "La siguiente sale sola en unos segundos.", more: `<button class="sm" data-a="lobby">Parar un momento</button>${next.more}` };
   if (v.phase === "reveal") return { ...next, title: isYear() ? `${r.reveal.year}: ${esc(names(r.reveal.all))}` : `Era de ${esc(nameOf(r.reveal.by))}`, text: "Comentadlo, y cuando queráis, seguid." };
   if (v.phase === "end") return { cue, title: "Partida terminada", text: v.end.page ? "" : "Quien ha ganado elige en su móvil qué se baila.", main: go("page", v.end.page ? "Volver a la corona" : "Ver el resumen de la noche"), more: `<button class="sm" data-a="lobby">Seguir jugando</button>` };
   if (v.rounds) return { ...next, title: "En pausa", text: `Lleváis ${pl(v.rounds, "ronda", "rondas")}.` };
@@ -503,7 +502,7 @@ function tele() {
     const w = r.voters.filter((k) => !P(k).voted);
     return `<section class="wide">${flow(1)}<h1>¡A votar en el móvil!</h1><p>${question()}</p>${podium()}<p class="pts">${w.length > 5 ? `Han votado ${r.votes} de ${r.voters.length}` : w.length ? `Falta: ${esc(names(w))}` : "¡Todos han votado!"}</p></section>`;
   }
-  if (v.phase === "reveal") return `<section>${isTale() ? flow(2) : ""}${revealBox()}</section><section>${v.last ? hush : `<div class="card"><h2>Clasificación</h2>${rank(14)}</div>`}${v.left ? "" : `<p class="pts">Era la última de este juego.</p>`}${v.due ? `<p>La siguiente sale sola…</p>${clock(9)}` : ""}</section>`;
+  if (v.phase === "reveal") return `<section>${isTale() ? flow(2) : ""}${revealBox()}</section><section>${v.last ? hush : `<div class="card"><h2>Clasificación</h2>${rank(14)}</div>`}${v.left ? "" : `<p class="pts">Era la última de este juego.</p>`}</section>`;
   if (v.phase === "battle") {
     const b = v.battle;
     if (!b) return `<section class="wide"><p class="when">${GAMES.batalla.t}</p><h1>Los equipos</h1><div class="squads">${v.teams.map((t, i) => `<div class="card"><h2 class="pts">${TEAMS[i]}</h2>${pic(t.cap, "l")}<h3>${esc(nameOf(t.cap))}, portavoz</h3><div class="names">${v.players.filter((p) => p.team === i && p.k !== t.cap).map((p) => `<span>${pic(p.k, "s")}${esc(p.name)}</span>`).join("")}</div></div>`).join("")}</div></section>`;

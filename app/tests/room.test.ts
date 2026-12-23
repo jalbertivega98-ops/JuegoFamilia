@@ -275,7 +275,7 @@ describe("final", () => {
 });
 
 describe("reloj y pulsador (reglas puras)", () => {
-  it("el rapido paga por orden de llegada y encadena la siguiente", () => {
+  it("el rapido paga por orden de llegada y espera a quien organiza", () => {
     let s: any = logic.setup([]);
     const go = (pid: string, a: any) => { const x = logic.validateAction(s, pid, a); if (x.ok) s = logic.applyAction(s, pid, a); return x; };
     for (const p of "abcdef") { go(p, { t: "name", name: p }); const k = s.players.at(-1).k; go(p, { t: "photo", k }); for (const kind of ["verdad", "oculta"]) go(p, { t: "song", kind, title: kind + p }); }
@@ -291,12 +291,11 @@ describe("reloj y pulsador (reglas puras)", () => {
     go("", { t: "timeup", server: true, now: s.due });
     expect(rest.map((p: any) => s.round.gains[p.k] || 0)).toEqual([3, 0, 2, 1, 1]);
     const was = s.round.song;
-    expect(go("", { t: "timeup", server: true, now: s.due, rnd: Array(9).fill(0.5) }).ok).toBe(true);
+    // Al descubrir se para: la siguiente la saca quien organiza.
+    expect([s.phase, s.due]).toEqual(["reveal", null]);
+    expect(go("", { t: "timeup", server: true, now: 999999 }).ok).toBe(false);
+    expect(go("a", { t: "next", now: 999999, rnd: Array(9).fill(0.5) }).ok).toBe(true);
     expect([s.phase, s.rounds, s.round.song !== was]).toEqual(["vote", 2, true]);
-    go("a", { t: "reveal", now: 90000 });
-    expect(s.due).toBe(99000);
-    go("a", { t: "lobby", now: 91000 });
-    expect(s.due).toBeNull();
   });
   it("los años: ganan los que mas se acercan, el empate es del mas rapido y los votos se ven", () => {
     let s: any = logic.setup([]);
@@ -355,6 +354,9 @@ describe("reloj y pulsador (reglas puras)", () => {
     go("a", { t: "next", now: 40000, hits: H });
     go("", { t: "timeup", server: true, now: s.due });
     expect([s.battle.won, s.teams.map((x: any) => x.score)]).toEqual([-1, [-1, 3, 0]]);
+    const old = [...s.heard];
+    go("a", { t: "wipe" });
+    expect([s.players.length, s.heard]).toEqual([0, old]);
   });
 });
 

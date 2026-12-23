@@ -8,11 +8,11 @@
  * quien gana no se sabe hasta el final. Cada juego tiene sus rondas (`quota`) y se
  * presenta antes de empezar (fase "intro"). Quien organiza puede cambiar el orden.
  *   "canciones": suena una canción y todos a la vez dicen quién la eligió. Cobran
- *       más los rápidos, y la siguiente sale sola.
+ *       más los rápidos.
  *   "anecdotas" y "odios": sale el texto y tres personas lo defienden como suyo.
  *   "epoca": salen tres cosas que pasaron un año y todos a la vez dicen quién nació
  *       entonces, con los votos a la vista. Cobran los tres que más se acercan al año
- *       (a igualdad, los más rápidos), y la siguiente sale sola.
+ *       (a igualdad, los más rápidos).
  *   "apuesta": como la primera, sin prisa y arriesgando 1, 2 o 3 puntos.
  *   "batalla": tres equipos al azar, cada uno con portavoz. Suena un éxito, el
  *       primer portavoz que pulsa se lo queda, la canción se corta a media frase y
@@ -34,7 +34,7 @@ export const meta = { game: "La Canción Secreta", minPlayers: 1, maxPlayers: 10
 const GOOD = 3;
 const BAD = -1;
 /** Tiempos en ms: cuenta atrás, votar (rápido y apuesta), pausa entre canciones y canción de la batalla. */
-const T = { count: 3200, fast: 22000, clues: 32000, song: 40000, pause: 9000, hit: 31000, claim: 16000, sing: 12000 };
+const T = { count: 3200, fast: 22000, clues: 32000, song: 40000, hit: 31000, claim: 16000, sing: 12000 };
 export const KINDS = ["verdad", "oculta"];
 /** En el orden de la noche. */
 export const GAMES = ["canciones", "anecdotas", "epoca", "odios", "apuesta", "batalla"];
@@ -43,7 +43,7 @@ const HITS = 12;
 /** Juegos de texto: dónde está lo que escribió cada uno, si ya ha salido y su mínimo. */
 export const TEXTS = { anecdotas: { field: "story", used: "told", min: 20 }, odios: { field: "hate", used: "hated", min: 6 } };
 /** Cambia con cada versión de las pantallas: las que se queden viejas se recargan. */
-export const VER = 24;
+export const VER = 25;
 /** Años de nacimiento que admite el juego: los que tienen sucesos. */
 export const BORN = [1930, 2023];
 /** Textos: acertar, y ser quien más votos saca. */
@@ -278,9 +278,10 @@ function makeTeams(s, n, roll) {
 }
 function nextHit(s, a) {
   const l = Array.isArray(a.hits) ? a.hits : [];
-  const song = l.find((h) => !s.heard.includes(h.id)) || l[0];
+  // Las que ya han sonado no vuelven, ni en otra partida, hasta que suenen todas; luego, la más antigua.
+  const song = l.find((h) => !s.heard.includes(h.id)) || [...l].sort((x, y) => s.heard.lastIndexOf(x.id) - s.heard.lastIndexOf(y.id))[0];
   if (!song) return "No hay éxitos que poner";
-  s.heard = [...s.heard, song.id].slice(-400);
+  s.heard = [...s.heard.filter((x) => x !== song.id), song.id].slice(-600);
   s.battle = { song, step: "play", buzz: null, won: null, play: 1, at: a.now + T.count };
   s.due = s.battle.at + T.hit;
   s.phase = "battle";
@@ -312,11 +313,8 @@ function reduce(prev, pid, a) {
   const s = decide(prev, pid, a);
   if (typeof s === "string") return s;
   const now = typeof a.now === "number" ? a.now : 0;
-  // En el rápido, tras descubrir una canción sale sola la siguiente.
-  const chain = s.phase === "reveal" && ["canciones", "epoca"].includes(s.game) && s.round.game === s.game && leftIn(s, s.game) > 0;
-  if (chain && prev.phase === "vote") s.due = now + T.pause;
-  // El reloj solo corre mientras hay algo que contestar o la siguiente en camino.
-  const open = chain || (s.phase === "vote" && !TEXTS[s.round.game]) || (s.phase === "battle" && s.battle && s.battle.won === null && s.battle.step !== "check");
+  // El reloj solo corre mientras hay algo que contestar: pasar a la siguiente es cosa de quien organiza.
+  const open = (s.phase === "vote" && !TEXTS[s.round.game]) || (s.phase === "battle" && s.battle && s.battle.won === null && s.battle.step !== "check");
   if (!open) s.due = null;
   return s;
 }
@@ -350,7 +348,6 @@ function decide(prev, pid, a) {
     case "timeup": {
       if (a.server !== true || !s.due || now < s.due - 100) return "Aún no";
       if (s.phase === "vote") scoreRound(s);
-      else if (s.phase === "reveal") { closeSong(s); return nextRound(s, a.rnd, now, a.years); }
       else if (s.battle.step === "play") s.battle.won = -1;
       else if (s.battle.step === "claimed") step(s, "sing", now);
       else step(s, "check", now);
@@ -617,10 +614,9 @@ function decide(prev, pid, a) {
       zero(s);
       s.players.forEach((p) => { p.story = p.hate = ""; p.told = p.hated = p.aged = false; });
       s.songs = [];
-      s.heard = [];
       return s;
     case "wipe":
-      return { ...setup(), host: s.host, hosts: s.hosts, pin: s.pin, n: s.n };
+      return { ...setup(), host: s.host, hosts: s.hosts, pin: s.pin, n: s.n, heard: s.heard };
   }
   return "Acción no válida";
 }
