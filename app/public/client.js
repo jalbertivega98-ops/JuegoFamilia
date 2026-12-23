@@ -14,7 +14,7 @@ const link = (m) => {
   return u.href + (m ? (u.search ? "&" : "?") + m : "");
 };
 
-const VER = 21;
+const VER = 22;
 // Al rellenar no se explica para qué es nada: forma parte de la gracia.
 const KINDS = {
   verdad: { t: "Una canción muy tuya", d: "La que te define o te trae un buen recuerdo." },
@@ -29,8 +29,8 @@ const GAMES = {
     how: ["Sale algo que le pasó a alguien de aquí, y tres personas dicen que fue a ellas.", "Por turnos, cada una lo cuenta. Los demás, preguntad todo lo que queráis.", "Votad en el móvil a quien os convenza."],
     pts: [["Si aciertas de quién es", "+2"], ["Si eres quien más votos saca", "+3"]] },
   epoca: { t: "¿Quién nació ese año?", d: "Salen tres cosas que pasaron un año, con una canción de entonces. La siguiente sale sola.",
-    how: ["Salen tres cosas que pasaron en el mundo el mismo año, y suena una canción de entonces.", "Toca en el móvil la cara de quien creas que nació ese año.", "Corre: quien acierta antes gana más. Si es el tuyo, disimula y vota a otro."],
-    pts: [["El primero en acertar", "+3"], ["El segundo", "+2"], ["Los demás que acierten", "+1"], ["Si es tu año y no te pillan", "+2"]] },
+    how: ["Salen tres cosas que pasaron en el mundo el mismo año, y suena una canción de entonces.", "Toca en el móvil la cara de quien creas que nació ese año. En la tele se ve a quién vota cada uno.", "Ganan los tres que más se acercan. Si hay empate, el más rápido. Si es tu año, disimula."],
+    pts: [["Quien más se acerque", "+3"], ["El segundo", "+2"], ["El tercero", "+1"], ["Los demás que acierten justo", "+1"], ["Si es tu año y no te pillan", "+2"]] },
   apuesta: { t: "Me la juego", d: "Suena una canción y cada uno arriesga 1, 2 o 3 puntos.",
     how: ["Suena otra canción de alguien de aquí. Esta vez, sin prisa.", "Elige cuánto te juegas y toca la cara de quien creas que es.", "Si lo tienes claro, a por el 3. Si dudas, el 1 no te quita nada."],
     pts: [["Si te juegas 1", "+1 o nada"], ["Si te juegas 2", "+2 o −1"], ["Si te juegas 3", "+3 o −2"], ["Si es tuya y no te pillan", "+2"]] },
@@ -125,8 +125,13 @@ function toast(m) { $("toast").textContent = m; clearTimeout(tt); tt = setTimeou
 const ui = { confirm: null, edit: null, sound: false, start: false, fold: null, person: null, hear: null, bet: 1 };
 let last = "", lastBar = "", lastSig = "", lastPhase = "";
 const typing = () => document.activeElement?.matches?.("#app input,#app textarea");
+// Repintar con el dedo sobre un botón haría perder el toque: se espera a que lo suelte.
+let press = 0;
+addEventListener("pointerdown", () => (press = Date.now()));
+for (const e of ["pointerup", "pointercancel"]) addEventListener(e, () => setTimeout(() => { press = 0; paint(); }, 60));
 function paint() {
   if (!v) return;
+  if (MODE === "movil" && Date.now() - press < 2000) return;
   document.body.classList.toggle("spin", v.phase === "stage");
   const full = (!v.me && !ui.start) || v.me && (!v.me.photo || (v.me.ready && (v.phase === "stage" || (v.phase === "vote" && v.round && isTale()) || (v.phase === "battle" && v.battle?.won === null))));
   $("app").className = MODE === "tele" ? "tv" : MODE === "dj" && v.isHost ? "board" : MODE === "movil" ? `phone${full ? " full" : ""}${!v.me && !ui.start ? " hello" : ""}` : "";
@@ -196,6 +201,11 @@ const podium = () => `<div class="trio">${v.round.cands.map((k) => {
   const got = (v.round.tally || []).filter((x) => x.who === k);
   return `<div class="${v.round.reveal ? (k === v.round.reveal.by ? "yes" : "no") : ""}">${pic(k, "l")}<h3>${esc(nameOf(k))}</h3><p class="got" aria-label="${pl(got.length, "voto", "votos")}">${got.map((x) => pic(x.k, `s ${MODE === "tele" ? fresh(x.k + x.who) : ""}`)).join("")}</p></div>`;
 }).join("")}</div>`;
+/** Caras de quienes han votado a alguien, en pequeño. */
+const votesFor = (k, max) => {
+  const got = v.round.tally.filter((x) => x.who === k);
+  return got.length ? `<span class="mini" aria-label="${pl(got.length, "voto", "votos")}">${got.slice(0, max).map((x) => pic(x.k, `s ${MODE === "tele" ? fresh(x.k + x.who) : ""}`)).join("")}${got.length > max ? `<i>+${got.length - max}</i>` : ""}</span><em class="count" aria-hidden="true">${got.length}</em>` : `<span class="mini"></span>`;
+};
 const best = () => {
   const { cands, tally, reveal } = v.round;
   const n = cands.map((k) => tally.filter((y) => y.who === k && y.k !== reveal.by).length), top = Math.max(...n);
@@ -210,7 +220,8 @@ function story() {
 const revealBox = () => {
   const x = v.round.reveal;
   if (isYear()) return `<div class="card rev"><p class="muted">Era el año</p><p class="big year">${x.year}</p><div class="row">${x.all.slice(0, 4).map((k) => pic(k, "m")).join("")}<p class="big who">${esc(names(x.all))}</p></div><ul class="past">${v.round.clues.map(([c]) => `<li>${esc(c)}</li>`).join("")}</ul>${v.round.tune.title ? `<p>Sonaba: <b>${esc(v.round.tune.title)}</b>, de ${esc(v.round.tune.artist)}</p>` : ""}
-  <p class="muted">${x.right.length ? `${x.right.length > 1 ? "Acertaron" : "Acertó"}: ${esc(names(x.right))}` : "¡No lo ha acertado nadie!"}</p></div>`;
+  ${x.podium.length ? `<p class="near">Más cerca: ${x.podium.map((k, i) => `<span>${pic(k, "s")}${esc(nameOf(k))} <b class="pts">+${3 - i}</b></span>`).join("")}</p>` : ""}
+  <p class="muted">${x.right.length ? `${x.right.length > 1 ? "Acertaron" : "Acertó"} justo: ${esc(names(x.right))}` : "Nadie ha acertado justo."}</p></div>`;
   return `<div class="card rev"><p class="muted">${isTale()?.by || "La ha elegido…"}</p>${pic(x.by, "l")}<p class="big who">${esc(nameOf(x.by))}</p><p>${story()}</p>${x.song ? songCard(x.song) : quote()}
   <p class="muted">${x.right.length ? `Acertó: ${esc(names(x.right))}`.replace("Acertó", x.right.length > 1 ? "Acertaron" : "Acertó") : "¡No lo ha acertado nadie!"}</p></div>`;
 };
@@ -296,8 +307,8 @@ function movil() {
     if (r.role && isTale()) return `<h1>${r.role.owner ? "¡Es lo tuyo!" : "Te toca mentir"}</h1><p class="note">${r.role.owner ? isTale().mine : isTale().fake} Si eres quien más votos saca, ganas 3 puntos.</p>${quote()}<p>${v.phase === "vote" ? "Los demás están votando. Aguanta la cara hasta el final." : `Hablad por turnos: ${esc(names(r.cands))}.`}</p><p class="muted">Que nadie te vea la pantalla.</p>`;
     if (!isTale()) return `<div class="row"><h1 class="sp">${question()}</h1><span class="chips">${pl(me.score, "punto", "puntos")}</span></div>
       ${r.game !== "apuesta" ? "" : `<div class="bets"><p>¿Cuánto te juegas?</p>${[1, 2, 3].map((n) => `<button data-a="bet" data-k="${n}" class="${(r.bet || ui.bet) === n ? "on" : ""}" aria-pressed="${(r.bet || ui.bet) === n}" aria-label="Jugarse ${n}"><b>+${n}</b><small>${n > 1 ? `o −${n - 1}` : "o nada"}</small></button>`).join("")}</div>`}
-      <div class="crowd ${r.cands.length > 10 ? "many" : ""}">${r.cands.filter((k) => k !== me.k).map((k) => `<button data-a="vote" data-k="${k}" class="${r.mine === k ? "on" : ""}" aria-pressed="${r.mine === k}">${pic(k, "m")}${esc(nameOf(k))}</button>`).join("")}</div>
-      <p class="muted">${r.own && isYear() ? "¡Es tu año! Disimula y vota a otro. Si el más votado no eres tú, ganas 2 puntos." : r.own ? "Es la tuya: disimula y vota a otro. Si el más votado no eres tú, ganas 2 puntos." : r.mine ? `Hecho.${r.game === "apuesta" ? "" : " Si cambias, pierdes tu puesto."} Lo sabréis cuando voten todos.` : r.game === "apuesta" ? "Arriba, lo que ganas si aciertas; debajo, lo que pasa si fallas." : "El primero en acertar gana 3 puntos; el segundo, 2; los demás, 1."}</p>`;
+      <div class="crowd ${r.cands.length > 10 ? "many" : ""} ${isYear() ? "polls" : ""}">${r.cands.filter((k) => k !== me.k).map((k) => `<button data-a="vote" data-k="${k}" class="${r.mine === k ? "on" : ""}" aria-pressed="${r.mine === k}">${pic(k, "m")}${esc(nameOf(k))}${isYear() ? votesFor(k, 3) : ""}</button>`).join("")}</div>
+      <p class="muted">${r.own && isYear() ? "¡Es tu año! Disimula y vota a otro. Si el más votado no eres tú, ganas 2 puntos." : r.own ? "Es la tuya: disimula y vota a otro. Si el más votado no eres tú, ganas 2 puntos." : r.mine ? `Hecho.${r.game === "apuesta" ? "" : " Si cambias, pierdes tu puesto."} Lo sabréis cuando voten todos.` : r.game === "apuesta" ? "Arriba, lo que ganas si aciertas; debajo, lo que pasa si fallas." : isYear() ? "Ganan los tres que más se acercan al año: 3, 2 y 1 puntos. Si hay empate, el más rápido." : "El primero en acertar gana 3 puntos; el segundo, 2; los demás, 1."}</p>`;
     if (v.phase === "stage") return `<h1>Escucha y fíjate bien</h1><p>${rule()}</p>${quote()}${trio("m")}<p class="muted">Hazles preguntas a los tres: enseguida votas.</p>`;
     return `<h1>${question()}</h1><p>${isTale() ? "Vota a quien te haya convencido." : "Vota a quien creas que la eligió, diga lo que diga."}</p><div class="picks">${r.cands.map((k) => `<button data-a="vote" data-k="${k}" class="${r.mine === k ? "on" : ""}" aria-pressed="${r.mine === k}">${pic(k, "m")}${esc(nameOf(k))}</button>`).join("")}</div>
       <p class="muted">${r.mine ? "Votado. Puedes cambiarlo hasta que voten todos." : "Acertar son 2 puntos."}</p>`;
@@ -473,8 +484,8 @@ function tele() {
     return `<section><p class="when">Juego ${at} de ${of} · ${pl(n, g === "batalla" ? "canción" : "ronda", g === "batalla" ? "canciones" : "rondas")}</p><h1>${GAMES[g].t}</h1>${howTo(g)}${final}${side ? ptsBox(g) : ""}</section><section>${side ? `<div class="card"><h2>Así vais</h2>${rank(14)}</div>` : ptsBox(g)}</section>`;
   }
   if (v.phase === "stage") return `<section class="wide">${flow(0)}<h1>${question()}</h1>${quote() || `<p>${rule()}</p>`}${trio("l")}<p class="pts">${isTale() ? isTale().how : "Escuchad la canción. Después, por turnos, cada uno dice si es suya o no, y los demás preguntáis."}</p></section>`;
-  if (v.phase === "vote" && isYear()) return `<section class="wide"><p class="when">Año misterioso</p><h1>${question()}</h1>${clueList(r.clues)}
-    <div class="all">${r.voters.map((k) => `<div class="${P(k).voted ? `in ${fresh(k)}` : ""}">${pic(k, "m")}<b>${esc(nameOf(k))}</b></div>`).join("")}</div>${clock(32)}<p class="pts">¡Rápido, en el móvil! Quien acierta antes gana más.</p></section>`;
+  if (v.phase === "vote" && isYear()) return `<section class="wide ages"><h1>${question()}</h1>${clueList(r.clues)}
+    <div class="all polls" style="--n:${[6, 12, 15, 24].findIndex((x) => r.cands.length <= x) + 3 || 7}">${r.cands.map((k) => `<div class="${r.tally.some((x) => x.who === k) ? "in" : ""}">${pic(k, "m")}<b>${esc(nameOf(k))}</b>${votesFor(k, 5)}</div>`).join("")}</div><div class="row tick">${clock(32)}<b>${r.votes} de ${r.voters.length} votos</b></div></section>`;
   if (v.phase === "vote" && !isTale()) return `<section class="wide"><p>${GAMES[r.game].t === question() ? `Ronda ${v.rounds}` : GAMES[r.game].t}</p><h1>${question()}</h1><div class="wave" aria-hidden="true">${"<i></i>".repeat(24)}</div>
     <div class="all">${r.voters.map((k) => `<div class="${P(k).voted ? `in ${fresh(k)}` : ""}">${pic(k, "m")}<b>${esc(nameOf(k))}</b></div>`).join("")}</div>${clock(r.game === "apuesta" ? 40 : 22)}<p class="pts">${r.game === "apuesta" ? "Apostad en el móvil. Cuanto más arriesgas, más ganas o pierdes." : "¡Rápido, en el móvil! Quien acierta antes gana más."} No se sabrá hasta que voten todos.</p></section>`;
   if (v.phase === "vote") {

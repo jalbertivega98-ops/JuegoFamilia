@@ -10,7 +10,7 @@ la tele, con un solo marcador. Quien gana no se sabe hasta el final.
 | --- | --- | --- |
 | ¿Quién la ha elegido? | n | +3, +2 o +1 por rapidez; +2 si es tuya y no te pillan |
 | ¿A quién le pasó? | n | +2 acertar; +3 el más votado |
-| ¿Quién nació ese año? | una por año | +3, +2 o +1 por rapidez; +2 si es el tuyo y no te pillan |
+| ¿Quién nació ese año? | una por año | +3, +2 y +1 a los que más se acercan; +1 a los demás que acierten; +2 si es el tuyo y no te pillan |
 | Me la juego | n | +1/0, +2/−1 o +3/−2; +2 si es tuya y no te pillan |
 | ¿Quién lo odia a muerte? | n | +2 acertar; +3 el más votado |
 | Páralo y canta | 12 canciones | +3 o −1 a cada miembro del equipo |

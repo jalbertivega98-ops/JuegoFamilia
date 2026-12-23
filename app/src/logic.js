@@ -11,7 +11,8 @@
  *       más los rápidos, y la siguiente sale sola.
  *   "anecdotas" y "odios": sale el texto y tres personas lo defienden como suyo.
  *   "epoca": salen tres cosas que pasaron un año y todos a la vez dicen quién nació
- *       entonces. Cobran más los rápidos, y la siguiente sale sola.
+ *       entonces, con los votos a la vista. Cobran los tres que más se acercan al año
+ *       (a igualdad, los más rápidos), y la siguiente sale sola.
  *   "apuesta": como la primera, sin prisa y arriesgando 1, 2 o 3 puntos.
  *   "batalla": tres equipos al azar, cada uno con portavoz. Suena un éxito, el
  *       primer portavoz que pulsa se lo queda, la canción se corta a media frase y
@@ -42,7 +43,7 @@ const HITS = 12;
 /** Juegos de texto: dónde está lo que escribió cada uno, si ya ha salido y su mínimo. */
 export const TEXTS = { anecdotas: { field: "story", used: "told", min: 20 }, odios: { field: "hate", used: "hated", min: 6 } };
 /** Cambia con cada versión de las pantallas: las que se queden viejas se recargan. */
-export const VER = 21;
+export const VER = 22;
 /** Años de nacimiento que admite el juego: los que tienen sucesos. */
 export const BORN = [1930, 2023];
 /** Textos: acertar, y ser quien más votos saca. */
@@ -55,6 +56,8 @@ const LATE = 1;
 /** Puntos con las que empieza cada uno, y lo que cobran los primeros en acertar una canción. */
 const START = 10;
 const FAST = [3, 2];
+/** Años: los tres que más se acercan. Quien acierta de lleno siempre se lleva algo. */
+const NEAR = [3, 2, 1];
 
 export function setup() {
   return { host: null, hosts: [], pin: null, n: 0, players: [], songs: [], phase: "lobby", round: null, teams: [], battle: null, music: "tele", rounds: 0, game: GAMES[0], open: null, done: [], count: {}, due: null, heard: [], dance: null, page: 0, best: {} };
@@ -177,7 +180,13 @@ function scoreRound(s) {
     for (const k of best) add(k, WIN);
   } else {
     // Los votos van por orden de llegada: en el rápido cobra más quien acierta antes.
-    if (r.game === "apuesta") for (const v of votes) add(v.k, v.who === owner ? v.bet : 1 - v.bet);
+    if (r.game === "epoca") {
+      // Los votos van por orden de llegada, y ordenar respeta ese orden en los empates.
+      const far = (v) => Math.abs((s.players.find((p) => p.k === v.who) || {}).year - r.year);
+      const near = votes.filter((v) => far(v) >= 0).sort((a, b) => far(a) - far(b));
+      r.podium = near.slice(0, NEAR.length).map((v) => v.k);
+      near.forEach((v, i) => add(v.k, NEAR[i] || (isIt(v) ? LATE : 0)));
+    } else if (r.game === "apuesta") for (const v of votes) add(v.k, v.who === owner ? v.bet : 1 - v.bet);
     else votes.filter(isIt).forEach((v, i) => add(v.k, FAST[i] || LATE));
     if (top && !best.some((k) => owners.includes(k))) for (const k of owners) add(k, HIDE);
   }
@@ -714,7 +723,7 @@ export function viewFor(prev, pid) {
           voters: voters(s).map((p) => p.k),
           votes: r.votes.length,
           // En los textos las caras aparecen según votan; en las canciones, al descubrir.
-          tally: s.phase === "reveal" || (tale && s.phase === "vote") ? r.votes : [],
+          tally: s.phase === "reveal" || ((tale || epoch) && s.phase === "vote") ? r.votes : [],
           mine: (me && r.votes.find((v) => v.k === me.k) || {}).who || null,
           bet: (me && r.votes.find((v) => v.k === me.k) || {}).bet || 0,
           own: !!me && !tale && whose.includes(me.k),
@@ -722,7 +731,7 @@ export function viewFor(prev, pid) {
           role: onStage ? { owner: r.owner === me.k, claim: r.claim.includes(me.k), song: song ? card(song) : null } : null,
           cue: song && isHost && (s.music === "dj" || !song.preview) ? card(song) : null,
           reveal: open
-            ? { by: r.owner, claim: r.claim, ...(epoch ? { all: whose, year: r.year } : {}), song: song ? card(song) : null, gains: r.gains, right: r.votes.filter((v) => whose.includes(v.who) && !whose.includes(v.k)).map((v) => v.k) }
+            ? { by: r.owner, claim: r.claim, ...(epoch ? { all: whose, year: r.year, podium: r.podium || [] } : {}), song: song ? card(song) : null, gains: r.gains, right: r.votes.filter((v) => whose.includes(v.who) && !whose.includes(v.k)).map((v) => v.k) }
             : null,
         }
       : null,

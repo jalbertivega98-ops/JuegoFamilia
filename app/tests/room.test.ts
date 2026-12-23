@@ -298,6 +298,27 @@ describe("reloj y pulsador (reglas puras)", () => {
     go("a", { t: "lobby", now: 91000 });
     expect(s.due).toBeNull();
   });
+  it("los años: ganan los que mas se acercan, el empate es del mas rapido y los votos se ven", () => {
+    let s: any = logic.setup([]);
+    const go = (pid: string, a: any) => { const x = logic.validateAction(s, pid, a); if (x.ok) s = logic.applyAction(s, pid, a); return x; };
+    const Y: any = { a: 1984, b: 1986, c: 1957, d: 1982, e: 2010, f: 1935 };
+    for (const p of "abcdef") { go(p, { t: "name", name: p }); go(p, { t: "photo", k: s.players.at(-1).k }); for (const kind of ["verdad", "oculta"]) go(p, { t: "song", kind, title: kind + p }); go(p, { t: "born", year: Y[p] }); }
+    go("a", { t: "host", pin: "1234" });
+    go("a", { t: "game", game: "epoca" });
+    go("a", { t: "next" });
+    go("a", { t: "next", now: 0, rnd: [], years: YEARS });
+    const k = (n: string) => s.players.find((p: any) => p.name === n).k;
+    expect(s.round.year).toBe(1984);
+    for (const [who, pick] of [["b", "c"], ["c", "d"], ["d", "b"], ["e", "a"]] as const) expect(go(who, { t: "vote", who: k(pick), now: 9000 }).ok).toBe(true);
+    const seen: any = logic.viewFor(s, "f");
+    expect(seen.round.tally.map((x: any) => x.who)).toEqual(["c", "d", "b", "a"].map(k));
+    expect(JSON.stringify(seen)).not.toMatch(/1957|1986|2010/);
+    go("a", { t: "vote", who: k("f"), now: 9001 });
+    go("f", { t: "vote", who: k("a"), now: 9002 });
+    expect(s.phase).toBe("reveal");
+    expect(["b", "c", "d", "e", "f"].map((n) => s.round.gains[k(n)] || 0)).toEqual([0, 1, 0, 3, 2]);
+    expect((logic.viewFor(s, "b") as any).round.reveal.podium).toEqual(["e", "f", "c"].map(k));
+  });
   it("paralo y canta: solo portavoces, +3 a cada uno si acierta, -1 si falla", () => {
     const H = Array.from({ length: 9 }, (_, id) => ({ id, era: "80", title: "T" + id, artist: "A", preview: "https://x", art: "" }));
     let s: any = logic.setup([]);
@@ -371,6 +392,7 @@ describe("la noche entera", () => {
             right.slice(0, 2).forEach((p: any, j: number) => expect(go(p.pid, { t: "vote", who: r.owners.at(-1 * (j % r.owners.length) - 1), now }).ok).toBe(true));
             if (s.phase === "vote") go("a", { t: "reveal", now });
             expect(right.slice(0, 2).map((p: any) => s.round.gains[p.k])).toEqual([3, 2]);
+            expect(v.round.tally).toEqual([]);
             continue;
           }
           go("a", { t: "reveal", now }); continue; }
