@@ -47,6 +47,13 @@ export default {
       return env.ROOMS.get(id).fetch(request);
     }
 
+    // Buscador de canciones, para los móviles que no pueden llamar a iTunes directamente.
+    if (url.pathname === "/buscar" && request.method === "GET") {
+      const q = new URLSearchParams({ term: (url.searchParams.get("term") ?? "").slice(0, 100), entity: "song", country: "ES", limit: "12" });
+      const r = await fetch(`https://itunes.apple.com/search?${q}`, { cf: { cacheTtl: 86400, cacheEverything: true } });
+      return new Response(r.body, { status: r.ok ? 200 : 502, headers: { "Content-Type": "application/json", "Cache-Control": "public, max-age=86400" } });
+    }
+
     // Fotos de los jugadores: /foto/<room>/<jugador>
     const pic = /^\/foto\/([A-Za-z0-9_-]{1,64})\/p\d{1,6}$/.exec(url.pathname);
     if (pic && request.method === "GET") return env.ROOMS.get(env.ROOMS.idFromName(pic[1]!)).fetch(request);

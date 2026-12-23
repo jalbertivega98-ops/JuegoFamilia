@@ -278,7 +278,9 @@ export class Room extends DurableObject<Env> {
       if (!game.seats.includes(playerId)) return this.error(connId, "spectators cannot act");
       // logic.js is the authority on whether an action is legal, and it is
       // consulted BEFORE any state is written.
-      const act = msg.action as { t?: unknown; k?: unknown; data?: unknown } | null;
+      const act = msg.action as { t?: unknown; k?: unknown; data?: unknown; rnd?: unknown } | null;
+      // El sorteo lo hace el servidor: logic.js es determinista y el cliente no elige.
+      if (act?.t === "next") act.rnd = Array.from(crypto.getRandomValues(new Uint32Array(80)), (x) => x / 2 ** 32);
       const verdict = logic.validateAction(game.state, playerId, msg.action);
       if (!verdict.ok) return this.error(connId, verdict.error ?? "invalid action");
       // Las fotos se guardan aparte: en el estado se reenviarían a todos en cada voto.
@@ -288,7 +290,7 @@ export class Room extends DurableObject<Env> {
         if (typeof data !== "string" || !/^\/9j\/[A-Za-z0-9+/]+={0,2}$/.test(data)) return this.error(connId, "Esa foto no vale");
         await this.ctx.storage.put("photo:" + String(act.k), data);
       }
-      if (act?.t === "kick" || act?.t === "unphoto") await this.ctx.storage.delete("photo:" + String(act.k));
+      if (act?.t === "kick") await this.ctx.storage.delete("photo:" + String(act.k));
       if (act?.t === "wipe") await this.ctx.storage.delete([...(await this.ctx.storage.list({ prefix: "photo:" })).keys()].slice(0, 128));
       game.state = logic.applyAction(game.state, playerId, msg.action);
       const end = logic.isGameOver(game.state);

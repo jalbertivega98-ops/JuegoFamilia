@@ -10,6 +10,8 @@
 import { SELF } from "cloudflare:test";
 import { describe, expect, it } from "vitest";
 
+import * as logic from "../src/logic.js";
+
 /** Open a socket to a room and collect frames as they arrive. */
 async function open(room = "main") {
   const res = await SELF.fetch(`https://game.test/ws/${room}`, {
@@ -85,128 +87,130 @@ describe("routing", () => {
 
 
 const act = (c: any, action: unknown) => c.send({ type: "action", action });
-async function table() {
+const JPG = "/9j/" + "A".repeat(20_000);
+const last = async (c: any, pred: (v: any) => boolean, label: string) => (await c.next((f: any) => f === c.frames.findLast((x: any) => x?.view) && pred(f.view), label)).view;
+
+/** Cinco personas listas; "ana" organiza y también juega. */
+async function table(n = 5) {
   const r = uniq("mesa");
-  const ids = ["dj", "ana", "beto", "cruz", "dora"];
-  const c: any = { room: r };
+  const ids = ["ana", "beto", "cruz", "dora", "eli"].slice(0, n);
+  const c: any = {};
   for (const id of ids) {
     c[id] = await open(r);
     c[id].send({ type: "join", playerId: "pid-" + id });
     await c[id].state();
+    act(c[id], { t: "name", name: id });
+    const me = (await last(c[id], (v) => v.me, "me")).me.k;
+    act(c[id], { t: "photo", k: me, data: JPG });
+    act(c[id], { t: "song", kind: "verdad", title: "V-" + id, artist: "x", preview: "https://audio-ssl.itunes.apple.com/a/b.m4a", art: "javascript:alert(1)" });
+    act(c[id], { t: "song", kind: "oculta", title: "O-" + id, artist: "x", preview: "https://audio-ssl.itunes.apple.com/a/b.m4a" });
+    await last(c[id], (v) => v.me.ready, "ready");
   }
-  act(c.dj, { t: "host", pin: "1234" });
-  await c.dj.next((f: any) => f?.view?.isHost, "host");
-  for (const id of ids.slice(1)) act(c[id], { t: "name", name: id });
-  await c.dj.next((f: any) => f?.view?.players.length === 4, "players");
-  act(c.ana, { t: "song", title: "Secretisima", moment: "viaje", story: "historia oculta" });
-  const s = await c.dj.next((f: any) => f?.view?.songs?.length === 1, "song");
-  const k: any = Object.fromEntries(s.view.players.map((p: any) => [p.name, p.k]));
-  return { c, k, song: s.view.songs[0].id };
+  act(c.ana, { t: "host", pin: "1234" });
+  const v = await last(c.ana, (x) => x.isHost && x.readyCount === n, "host");
+  const k: any = Object.fromEntries(v.players.map((p: any) => [p.name, p.k]));
+  return { c, k, ids, room: r, name: (x: string) => ids.find((i) => k[i] === x)! };
 }
 
 describe("la cancion secreta", () => {
-  it("juega una ronda normal, puntua y no filtra secretos", async () => {
-    const { c, k, song } = await table();
-    act(c.dj, { t: "play", id: song });
-    const open_ = await c.beto.next((f: any) => f?.view?.phase === "vote", "vote");
-    expect(open_.view.round.yours).toBe(false);
-    expect(JSON.stringify(c.beto.frames)).not.toMatch(/Secretisima|oculta|pid-ana|1234/);
-    act(c.beto, { t: "vote", who: k.ana });
-    act(c.beto, { t: "vote", moment: "viaje" });
-    act(c.cruz, { t: "vote", who: k.dora });
-    act(c.ana, { t: "vote", who: k.dora });
-    await c.dj.next((f: any) => f?.view?.round?.votes === 3, "votes");
-    act(c.dj, { t: "reveal" });
-    const end = await c.beto.next((f: any) => f?.view?.phase === "reveal", "reveal");
-    expect(end.view.round.reveal.gains).toEqual({ [k.beto]: 3, [k.ana]: 1 });
-    expect(end.view.round.reveal.title).toBe("Secretisima");
+  it("juega todas las canciones: formatos, cierre solo, puntos y ningun secreto", async () => {
+    const { c, k, ids, name } = await table();
+    const seen = new Set<string>();
+    const fmts = new Set<string>();
+    for (let i = 0; i < 10; i++) {
+      act(c.ana, { t: "next" });
+      const v = await last(c.ana, (x) => x.phase === "stage" && x.rounds === i + 1, "stage");
+      const r = v.round;
+      expect(new Set(r.cands).size).toBe(3);
+      const roles: any = {};
+      for (const id of ids) roles[id] = (await last(c[id], (x) => x.phase === "stage" && x.rounds === i + 1, "stage")).round;
+      const stage = r.cands.map(name);
+      const owner = stage.find((id: string) => roles[id].role.owner)!;
+      const title = roles[owner].role.song.title;
+      expect(title.slice(2)).toBe(owner);
+      seen.add(title);
+      fmts.add(r.fmt + title[0]);
+      // La oculta siempre la niega su dueño y la verdadera siempre la defiende.
+      expect(roles[owner].role.claim).toBe(title[0] === "V");
+      expect(r.claim.length).toBe(r.fmt === "tres" ? 3 : 1);
+      const crowd = ids.filter((id) => !stage.includes(id));
+      for (const id of crowd) expect(roles[id].role).toBeNull();
+      act(c.ana, { t: "tovote" });
+      await last(c[crowd[0]!], (x) => x.phase === "vote", "vote");
+      act(c[stage[0]], { t: "vote", who: r.cands[1] });
+      const before = c[crowd[0]!].frames.length;
+      act(c[crowd[0]!], { t: "vote", who: k[owner] });
+      await last(c[crowd[0]!], (x) => x.round.votes === 1, "one vote");
+      const all = JSON.stringify(c[crowd[0]!].frames.slice(0, before).filter((f: any) => f?.view?.rounds === i + 1 && f.view.phase !== "reveal").map((f: any) => f.view.round));
+      expect(all).not.toContain(title);
+      act(c[crowd[1]!], { t: "vote", who: r.cands.find((x: string) => x !== k[owner]) });
+      const end = await last(c.ana, (x) => x.phase === "reveal", "auto reveal");
+      expect(end.round.reveal.by).toBe(k[owner]);
+      expect(end.round.reveal.gains[k[crowd[0]!]]).toBe(2);
+      expect(end.round.reveal.gains[k[crowd[1]!]]).toBeUndefined();
+      expect(end.round.reveal.gains[k[owner]]).toBe(1);
+    }
+    expect(seen.size).toBe(10);
+    expect(fmts.has("tresO")).toBe(false);
+    c.ana.frames.length = 0;
+    act(c.ana, { t: "next" });
+    expect((await c.ana.error()).error).toMatch(/No quedan/);
+    expect(JSON.stringify(c.beto.frames)).not.toMatch(/pid-ana|1234|javascript/);
   });
 
-  it("quien miente: premia al mentiroso y a quien acierta", async () => {
-    const { c, k, song } = await table();
-    act(c.dj, { t: "play", id: song, mode: "liar", cands: [k.beto, k.ana, k.cruz] });
-    expect((await c.cruz.next((f: any) => f?.view?.phase === "vote", "vote")).view.round.liar).toBe(true);
-    act(c.beto, { t: "vote", who: k.ana });
-    expect((await c.beto.error()).error).toMatch(/contar tu historia/);
-    act(c.dora, { t: "vote", who: k.cruz });
-    await c.dj.next((f: any) => f?.view?.round?.votes === 1, "votes");
-    act(c.dj, { t: "reveal" });
-    const end = await c.dora.next((f: any) => f?.view?.phase === "reveal", "reveal");
-    expect(end.view.round.reveal.gains).toEqual({ [k.cruz]: 1 });
+  it("con menos de 4 no empieza y los secretos no llegan ni a quien organiza", async () => {
+    const { c } = await table(3);
+    act(c.ana, { t: "next" });
+    expect((await c.ana.error()).error).toMatch(/4 personas/);
+    expect(JSON.stringify(c.ana.frames)).not.toMatch(/V-beto|O-cruz/);
   });
 
-  it("batalla: pulsador, rebote y puntos por equipo", async () => {
-    const { c, k } = await table();
-    act(c.dj, { t: "teams", n: 2, of: [k.ana, k.beto, k.cruz, k.dora].map((x, i) => ({ k: x, team: i % 2 })) });
-    act(c.dj, { t: "test", test: "tres" });
-    await c.dora.next((f: any) => f?.view?.battle, "battle");
-    act(c.ana, { t: "buzz" });
-    await c.dora.next((f: any) => f?.view?.battle?.buzz === k.ana, "buzz");
-    act(c.beto, { t: "buzz" });
-    expect((await c.beto.error()).error).toMatch(/adelantado/);
-    act(c.dj, { t: "wrong" });
-    await c.cruz.next((f: any) => f?.view?.battle?.out.length === 1, "wrong");
-    act(c.cruz, { t: "buzz" });
-    expect((await c.cruz.error()).error).toMatch(/ya ha fallado/);
-    act(c.dora, { t: "buzz" });
-    await c.dj.next((f: any) => f?.view?.battle?.buzz === k.dora, "rebote");
-    act(c.dj, { t: "win", team: 1 });
-    const e = await c.ana.next((f: any) => f?.view?.battle?.won === 1, "win");
-    expect(e.view.teams.map((t: any) => t.score)).toEqual([0, 3]);
-  });
-
-  it("solo el DJ manda y el PIN protege el puesto", async () => {
-    const { c, song } = await table();
-    act(c.beto, { t: "play", id: song });
-    expect((await c.beto.error()).error).toMatch(/DJ/);
-    c.beto.frames.length = 0;
-    act(c.beto, { t: "host", pin: "9999" });
-    expect((await c.beto.error()).error).toMatch(/PIN/);
+  it("solo manda quien organiza y el PIN protege el puesto", async () => {
+    const { c } = await table(4);
+    for (const [a, re] of [[{ t: "next" }, /organiza/], [{ t: "host", pin: "9999" }, /PIN/], [{ t: "photo", k: "p1", data: JPG }, /no es tuya/]] as const) {
+      c.beto.frames.length = 0;
+      act(c.beto, a);
+      expect((await c.beto.error()).error).toMatch(re);
+    }
     c.beto.frames.length = 0;
     c.beto.send({ type: "reset" });
     expect((await c.beto.error()).error).toBe("reset disabled");
   });
 
-  it("fotos: cada uno la suya, el DJ todas, y fuera del estado", async () => {
-    const { c, k } = await table();
-    const jpg = "/9j/" + "A".repeat(20_000);
-    act(c.beto, { t: "photo", k: k.ana, data: jpg });
-    expect((await c.beto.error()).error).toMatch(/no es tuya/);
-    act(c.ana, { t: "photo", k: k.ana, data: "PHN2Zz4=" });
-    expect((await c.ana.error()).error).toMatch(/no vale/);
-    act(c.dj, { t: "photo", k: k.ana, data: jpg });
-    await c.beto.next((f: any) => f?.view?.players.some((p: any) => p.photo), "photo");
-    expect(JSON.stringify(c.beto.frames)).not.toContain("AAAA");
-    const get = () => SELF.fetch(`https://game.test/foto/${c.room}/${k.ana}`);
-    const r = await get();
+  it("batalla: pulsador, rebote y puntos por equipo", async () => {
+    const { c, k } = await table(4);
+    act(c.ana, { t: "teams", n: 2, of: [k.ana, k.beto, k.cruz, k.dora].map((x, i) => ({ k: x, team: i % 2 })) });
+    act(c.ana, { t: "test", test: "tres" });
+    await last(c.dora, (v) => v.battle, "battle");
+    act(c.ana, { t: "buzz" });
+    await last(c.dora, (v) => v.battle.buzz === k.ana, "buzz");
+    act(c.ana, { t: "wrong" });
+    await last(c.dora, (v) => v.battle.out.length === 1, "wrong");
+    act(c.dora, { t: "buzz" });
+    await last(c.ana, (v) => v.battle.buzz === k.dora, "rebote");
+    act(c.ana, { t: "win", team: 1 });
+    expect((await last(c.beto, (v) => v.battle.won === 1, "win")).teams.map((t: any) => t.score)).toEqual([0, 3]);
+  });
+
+  it("sirve las fotos aparte y rechaza lo que no sea JPEG", async () => {
+    const { c, k, room } = await table(4);
+    const r = await SELF.fetch(`https://game.test/foto/${room}/${k.ana}`);
     expect(r.headers.get("content-type")).toBe("image/jpeg");
     await r.arrayBuffer();
-    act(c.dj, { t: "unphoto", k: k.ana });
-    await c.beto.next((f: any) => f?.view?.players.length === 4 && f === c.beto.frames.at(-1) && !f.view.players.some((p: any) => p.photo), "gone");
-    expect((await get()).status).toBe(404);
+    expect(JSON.stringify(c.beto.frames)).not.toContain("AAAA");
+    act(c.beto, { t: "photo", k: k.beto, data: "PHN2Zz4=" });
+    expect((await c.beto.error()).error).toMatch(/no vale/);
   });
+});
 
-  it("elige su nombre de la lista y nadie mas puede cogerlo", async () => {
-    const { c } = await table();
-    act(c.dj, { t: "add", name: "javi", gen: "joven" });
-    const s = await c.dj.next((f: any) => f?.view?.players.length === 5, "javi");
-    const g = s.view.players[4].k;
-    act(c.beto, { t: "claim", k: g });
-    expect((await c.beto.error()).error).toMatch(/ya tiene jugador/);
-    act(c.dj, { t: "claim", k: g });
-    expect((await c.dj.next((f: any) => f?.view?.me, "me")).view.me.name).toBe("javi");
-  });
-
-  it("recupera el sitio en otro movil con codigo", async () => {
-    const { c, k } = await table();
-    act(c.dj, { t: "add", name: "abuela" });
-    const s = await c.dj.next((f: any) => f?.view?.players.length === 5, "abuela");
-    const g = s.view.players[4].k;
-    act(c.dj, { t: "code", k: k.ana, code: "4321" });
-    await c.dj.next((f: any) => f?.view?.players.some((p: any) => p.code), "code");
-    expect(JSON.stringify(c.beto.frames)).not.toContain("4321");
-    act(c.dj, { t: "code", k: g, code: "5555" });
-    act(c.beto, { t: "take", code: "4321" });
-    expect((await c.beto.error()).error).toMatch(/ya tiene jugador/);
+describe("partidas guardadas con la version anterior", () => {
+  it("conserva a la gente y reparte sus canciones", () => {
+    const old = { host: "h", pin: "1", n: 9, phase: "vote", round: { song: "s2", mode: "liar", cands: ["p1"], votes: [] },
+      players: [{ k: "p1", pid: "a", name: "joel", score: 2, code: null }],
+      songs: [1, 2, 3].map((i) => ({ id: "s" + i, by: "p1", title: "T" + i, moment: "amor", story: "", played: false })) };
+    const v: any = logic.viewFor(old, "a");
+    expect(v.phase).toBe("lobby");
+    expect(v.me.name).toBe("joel");
+    expect([v.mySongs.verdad.title, v.mySongs.oculta.title]).toEqual(["T1", "T2"]);
   });
 });

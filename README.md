@@ -1,20 +1,26 @@
 # La Canción Secreta
 
-Juego musical para fiestas familiares. Cada persona entra con un QR, elige su
-nombre y apunta canciones en secreto. El DJ las pincha y el resto vota desde el
-móvil.
+Juego musical para fiestas familiares. Cada persona entra con un QR, pone su
+nombre, se hace un selfie y elige dos canciones en secreto: una que tendrá que
+defender como suya y otra que tendrá que negar.
 
-- **¿Quién miente?** Tres personas dicen que la canción es suya. Solo una dice la verdad.
-- **¿De quién es?** Hay que adivinar quién la eligió y qué le recuerda.
-- **Batalla de generaciones.** Equipos mezclados, pruebas rápidas y pulsador.
+El juego elige canción, la pone en la tele (30 segundos, catálogo de iTunes) y
+saca a tres personas:
+
+- **Tres dicen que es suya.** Solo una dice la verdad.
+- **Una dice que es suya y dos que no.** Puede que mienta y el dueño esté disimulando.
+
+Los demás votan en el móvil. Acertar son 2 puntos; engañar o convencer, 1 por
+persona, hasta 3. Quien organiza juega como los demás y avanza con un botón.
+Aparte hay una batalla de generaciones por equipos, con pulsador.
 
 ## Pantallas
 
 | Dirección | Para quién |
 | --- | --- |
 | `/` | Móvil de cada jugador |
-| `/?dj` | Panel del DJ (pide un PIN la primera vez) |
-| `/?tele` | Pantalla grande, con el QR |
+| `/?dj` | Ajustes de quien organiza (pide un PIN la primera vez) |
+| `/?tele` | Pantalla grande, con el QR y la música |
 
 Con `?room=nombre` se abre una sala aparte, útil para hacer pruebas.
 
