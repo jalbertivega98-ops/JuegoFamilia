@@ -1,21 +1,19 @@
 # La Canción Secreta
 
-Juego musical para fiestas familiares. Cada persona entra con un QR, pone su
-nombre, se hace un selfie y elige dos canciones en secreto: una que tendrá que
-defender como suya y otra que tendrá que negar.
+Juego para fiestas familiares. Cada persona entra con un QR, se hace un selfie,
+elige dos canciones y escribe algo curioso que le pasó y algo que odia a muerte.
+Nadie sabe para qué es. Quien organiza elige a qué se juega:
 
-El juego elige canción, la pone en la tele (30 segundos, catálogo de iTunes) y
-saca a tres personas:
+- **¿Quién la ha elegido?** Suena una canción y todos tocan una cara. Cobra más
+  quien acierta antes, y la siguiente sale sola.
+- **Me la juego.** Lo mismo, apostando 1, 2 o 3 fichas.
+- **¿A quién le pasó?** y **¿Quién lo odia a muerte?** Tres personas defienden el
+  texto como suyo y el resto vota.
+- **Un poco de todo.** Alterna los anteriores.
+- **Batalla de épocas.** Equipos al azar y éxitos desde los 60, con pulsador.
 
-- **Tres dicen que es suya.** Solo una dice la verdad.
-- **Una dice que es suya y dos que no.** Puede que mienta y el dueño esté disimulando.
-
-Cada móvil le dice en secreto a su dueño qué le toca; la tele no lo enseña.
-
-Los demás votan en el móvil. Acertar es 1 punto; ser de los tres y cumplir, 2. Quien organiza juega como los demás y avanza con un botón.
-Hay dos juegos más con lo que escribe cada uno, algo curioso que le pasó y algo
-que odia a muerte: tres personas lo defienden como suyo. También se pueden mezclar.
-Aparte hay una batalla de generaciones por equipos, con pulsador.
+Todos empiezan con 10 fichas. La música la pone la pantalla grande con trozos de
+30 segundos del catálogo de iTunes.
 
 ## Pantallas
 

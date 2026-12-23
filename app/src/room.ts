@@ -34,6 +34,7 @@
 import { DurableObject } from "cloudflare:workers";
 
 import type { Env } from "./env";
+import { HITS } from "./hits.js";
 import * as logic from "./logic.js";
 import { parseClientMessage } from "./protocol";
 
@@ -117,6 +118,18 @@ const META = resolveMeta(logic.meta);
  */
 const PING = "__ping";
 const PONG = "__pong";
+
+/** Sorteo de una ronda: números al azar y éxitos barajados de dos épocas distintas. */
+function draw() {
+  const rnd = Array.from(crypto.getRandomValues(new Uint32Array(200)), (x) => x / 2 ** 32);
+  const mix = <T,>(l: T[]): T[] => {
+    const o = [...l], r = crypto.getRandomValues(new Uint32Array(o.length));
+    for (let i = o.length - 1; i > 0; i--) { const j = r[i]! % (i + 1); [o[i], o[j]] = [o[j]!, o[i]!]; }
+    return o;
+  };
+  const [a, b] = mix([...new Set(HITS.map((h) => h.era))]);
+  return { rnd, hits: mix(HITS.filter((h) => h.era === a)), hits2: mix(HITS.filter((h) => h.era === b)) };
+}
 
 export class Room extends DurableObject<Env> {
   constructor(ctx: DurableObjectState, env: Env) {
@@ -278,9 +291,13 @@ export class Room extends DurableObject<Env> {
       if (!game.seats.includes(playerId)) return this.error(connId, "spectators cannot act");
       // logic.js is the authority on whether an action is legal, and it is
       // consulted BEFORE any state is written.
-      const act = msg.action as { t?: unknown; k?: unknown; data?: unknown; rnd?: unknown } | null;
-      // El sorteo lo hace el servidor: logic.js es determinista y el cliente no elige.
-      if (act?.t === "next") act.rnd = Array.from(crypto.getRandomValues(new Uint32Array(80)), (x) => x / 2 ** 32);
+      const act = msg.action as Record<string, unknown> | null;
+      if (act && typeof act === "object") {
+        // Hora, sorteo y éxitos los pone el servidor: lo que mande el cliente se pisa.
+        delete act.server;
+        act.now = Date.now();
+        if (act.t === "next" || act.t === "teams") Object.assign(act, draw());
+      }
       const verdict = logic.validateAction(game.state, playerId, msg.action);
       if (!verdict.ok) return this.error(connId, verdict.error ?? "invalid action");
       // Las fotos se guardan aparte: en el estado se reenviarían a todos en cada voto.
@@ -293,6 +310,7 @@ export class Room extends DurableObject<Env> {
       if (act?.t === "kick") await this.ctx.storage.delete("photo:" + String(act.k));
       if (act?.t === "wipe") await this.ctx.storage.delete([...(await this.ctx.storage.list({ prefix: "photo:" })).keys()].slice(0, 128));
       game.state = logic.applyAction(game.state, playerId, msg.action);
+      await this.clock(game.state);
       const end = logic.isGameOver(game.state);
       if (end.over) {
         game.status = "over";
@@ -307,9 +325,22 @@ export class Room extends DurableObject<Env> {
     return this.error(connId, "reset disabled");
   }
 
-  /** Turn-based games schedule no timers; override for real-time loops. */
+  /** Pone la alarma en la hora límite que diga el juego, o la quita. */
+  private async clock(state: unknown): Promise<void> {
+    const due = (state as { due?: number | null } | null)?.due;
+    if (due) await this.ctx.storage.setAlarm(due);
+    else await this.ctx.storage.deleteAlarm();
+  }
+
+  /** Se acabó el tiempo de votar, pulsar o contestar. */
   private async onWake(): Promise<Dispatchable> {
-    return [];
+    const { game, conns } = await this.load();
+    const action = { t: "timeup", server: true, now: Date.now(), ...draw() };
+    if (!game.state || !logic.validateAction(game.state, "", action).ok) return [];
+    game.state = logic.applyAction(game.state, "", action);
+    await this.save(game, conns);
+    await this.clock(game.state);
+    return this.broadcast(game, conns);
   }
 
   // ── fan-out ────────────────────────────────────────────────────────────

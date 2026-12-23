@@ -85,8 +85,14 @@ summary{cursor:pointer;min-height:44px;display:flex;align-items:center;color:#f3
 #gate{position:fixed;inset:0;z-index:8;border-radius:0;background:#240410e8;color:var(--gold);flex-direction:column;gap:18px;font-size:22px}#gate[hidden]{display:none}#gate b{font:400 clamp(34px,6vw,84px)/1.05 Shrikhand,Georgia,serif}#gate span{color:var(--cream);font-weight:400;font-size:clamp(18px,2vw,30px)}
 .pickrow{display:flex;gap:8px}.pickrow .hit{flex:1}.hear{padding:0;width:52px;flex:none;color:var(--gold)}
 textarea{font:400 18px/1.45 Outfit,system-ui,sans-serif}blockquote{margin:0;background:var(--cream);color:var(--ink);border-radius:20px;padding:18px 20px;font-size:1.05em;line-height:1.4;overflow-wrap:anywhere}blockquote::before{content:"«"}blockquote::after{content:"»"}
-.games{display:grid;gap:10px}.games button{display:grid;gap:4px;text-align:left;justify-items:start;padding:14px 16px;border:3px solid transparent}.games b{font:400 21px/1.15 Shrikhand,Georgia,serif}.games span{font-weight:400;font-size:15px}.games .on{background:var(--gold);border-color:var(--cream)}
+.games{display:grid;gap:10px}.games button{display:grid;justify-content:start;gap:4px;text-align:left;justify-items:start;padding:14px 16px;border:3px solid transparent}.games b{font:400 21px/1.15 Shrikhand,Georgia,serif}.games span{font-weight:400;font-size:15px}.games .on{background:var(--gold);border-color:var(--cream)}
 .steps{display:grid;gap:7px;width:100%}.steps p{font-weight:600;font-size:16px;color:#f3c9c4}.steps div{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}.steps i{height:8px;border-radius:4px;background:var(--deep)}.steps i.on{background:var(--gold)}
+.loss{color:#ff9d8f;font-weight:800}.chips{background:var(--ink);color:var(--gold);border-radius:12px;padding:7px 12px;font-weight:800}
+.bets{display:grid;grid-template-columns:1fr repeat(3,64px);gap:8px;align-items:center;font-weight:600}.bets button{border-radius:50%;width:60px;height:60px;padding:0;font:400 26px Shrikhand,Georgia,serif;border:4px dashed #f3c9c4}.bets .on{border-color:var(--ink)}
+.crowd{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.crowd button{flex-direction:column;gap:6px;padding:10px 4px;font-size:16px;overflow-wrap:anywhere}.crowd .pic{width:68px}.many{grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.many .pic{width:56px;font-size:24px}.many button{font-size:14px;padding:8px 2px}
+.phone.full>button.buzz{font:400 40px/1.1 Shrikhand,Georgia,serif}
+.phone:has(.crowd){gap:14px;padding-top:16px}.phone:has(.crowd) h1{font-size:31px}
+.opts{display:grid;gap:12px}.phone .opts button{min-height:76px;font-size:19px}.faces>div{display:grid;gap:5px;justify-items:center;text-align:center}
 /* bienvenida */
 .hello{justify-items:center;text-align:center;overflow:hidden;gap:min(24px,2.6vh)!important}.hello .deck{width:min(92%,40vh*1.36,360px);height:auto;filter:drop-shadow(0 16px 0 #7d0a1e)}
 .hello .disk{transform-origin:132px 120px;animation:t 4s linear infinite}.hello .arm{transform-origin:268px 60px;animation:arm 5s ease-in-out infinite alternate}@keyframes arm{from{rotate:-1.5deg}to{rotate:3deg}}
@@ -96,14 +102,21 @@ textarea{font:400 18px/1.45 Outfit,system-ui,sans-serif}blockquote{margin:0;back
 .lights{position:absolute;top:0;left:0;right:0;display:flex;justify-content:space-around;border-top:3px solid var(--ink)}.lights i{width:13px;height:19px;border-radius:40% 40% 50% 50%;background:var(--gold);animation:tw 1.6s ease-in-out infinite alternate}.lights i:nth-child(even){background:var(--cream);animation-delay:-.8s;margin-top:7px}@keyframes tw{from{opacity:.35}}
 .welcome .vinyl{display:none}.welcome{background:radial-gradient(circle at 50% 28%,#d8203c,var(--red) 58%)}
 /* panel */
+.board>div{display:grid;gap:20px;align-content:start}
+@media(min-width:900px){main.board{max-width:1240px;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;padding-bottom:40px}.board>h1{grid-column:1/-1}}
 .now{border:3px solid var(--gold)}.now .go{min-height:62px;font-size:20px}
 .todo{counter-reset:n;gap:16px}.todo li{counter-increment:n;display:grid;gap:4px;padding-left:44px;position:relative;justify-items:start}.todo li::before{content:counter(n);position:absolute;left:0;top:0;width:30px;height:30px;border-radius:50%;background:var(--gold);color:var(--ink);display:grid;place-items:center;font-weight:800}.todo button{margin-top:6px}.todo a{overflow-wrap:anywhere}
 .faces{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:10px}.faces button{flex-direction:column;gap:5px;padding:12px 6px;justify-content:flex-start;border:2px solid transparent}.faces b{overflow-wrap:anywhere}.faces small{font-weight:400;font-size:13px;color:#f3c9c4}.faces .ok small{color:var(--gold);font-weight:600}.faces [aria-pressed=true]{border-color:var(--gold)}
 .sheet{background:#4a1226}.sheet button{background:var(--ink)}
 .fold{padding:0;gap:0}.fold .head{background:none;justify-content:space-between;text-align:left;padding:16px 20px;width:100%}.fold .head small{display:block;font-weight:400;font-size:15px;color:#f3c9c4}.fold .head i{font:800 26px/1 Outfit,sans-serif;color:var(--gold)}.fold>:not(.head){margin:0 20px 16px}.fold form{display:grid;gap:12px}
 /* las caras de los votos */
-.got{display:flex;flex-wrap:wrap;justify-content:center;gap:.3em;min-height:2.6em;max-width:12em;align-content:flex-start}.tv .got .pic.s{width:2.4em;border:2px solid var(--gold);animation:in .45s cubic-bezier(.2,1.7,.5,1) both}@keyframes in{from{scale:0;translate:0 1.5em}}
+.got{display:flex;flex-wrap:wrap;justify-content:center;gap:.3em;min-height:2.6em;max-width:12em;align-content:flex-start}.still *{animation:none!important}.tv .got .pic.s{width:2.4em;border:2px solid var(--gold)}.tv .got .new{animation:in .45s cubic-bezier(.2,1.7,.5,1) both}@keyframes in{from{scale:0;translate:0 1.5em}}
 .tv .wide blockquote{font-size:1.7em;max-width:32em;padding:.7em 1.1em}.tv .rev blockquote{font-size:1em;padding:.7em 1em}
+.clock{height:.7em;border-radius:1em;background:var(--deep);overflow:hidden;width:min(100%,38em)}.clock i{display:block;height:100%;background:var(--gold);transform-origin:left;animation:run linear both}@keyframes run{to{scale:0 1}}
+.wave{display:flex;gap:.35em;height:3em;align-items:center}.wave i{width:.4em;height:100%;border-radius:1em;background:var(--gold);animation:eq .6s ease-in-out infinite alternate}.wave i:nth-child(3n){animation-duration:.45s}.wave i:nth-child(4n+1){animation-duration:.8s}.wave i:nth-child(5n+2){animation-duration:.53s}
+.all{display:flex;flex-wrap:wrap;justify-content:center;gap:.9em 1.3em;max-width:56em}.all div{display:grid;gap:.25em;justify-items:center;opacity:.45;transition:opacity .3s}.all .in{opacity:1}.all .pic{border:.2em solid transparent}.all .in .pic{border-color:var(--gold)}.all .new .pic{animation:in .45s cubic-bezier(.2,1.7,.5,1) both}.tv .all .pic{width:4.6em;font-size:1em}.tv .all span.pic{font-size:2em;width:2.3em}
+.squads{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:1.4em;width:100%}.tv ol.opts{grid-template-columns:1fr 1fr;gap:.7em}.tv .opts li{background:var(--cream);color:var(--ink);border-radius:.7em;padding:.6em .9em;font-weight:600}
+@media(prefers-reduced-motion:reduce){.clock i{animation:run linear both!important}}
 /* tele: todo cabe siempre en la pantalla; --f lo ajusta client.js */
 .tv{max-width:none;width:100%;height:100vh;height:100dvh;overflow:hidden;padding:2.2em 3em;font-size:var(--f,22px);grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:3em;align-items:center}
 .tv h1{font-size:3.7em}.tv h2{font-size:1.7em}.tv h3{font-size:1.35em}
