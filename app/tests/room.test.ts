@@ -231,6 +231,38 @@ describe("la cancion secreta", () => {
   });
 });
 
+describe("final", () => {
+  it("corona, baile a eleccion de quien gana y resumen", () => {
+    let s: any = logic.setup([]);
+    const go = (pid: string, a: any) => { const x = logic.validateAction(s, pid, a); if (x.ok) s = logic.applyAction(s, pid, a); return x; };
+    for (const p of "abcd") { go(p, { t: "name", name: p }); const k = s.players.at(-1).k; go(p, { t: "photo", k }); for (const kind of ["verdad", "oculta"]) go(p, { t: "song", kind, title: kind + p }); go(p, { t: "text", kind: "anecdotas", text: "Una anecdota bien larga de " + p }); }
+    go("a", { t: "host", pin: "1234" });
+    go("a", { t: "game", game: "canciones" });
+    go("a", { t: "next", now: 0, rnd: [] });
+    const own = s.round.owner, rest = s.players.filter((p: any) => p.k !== own);
+    go(rest[0].pid, { t: "vote", who: own, now: 9000 });
+    go(rest[1].pid, { t: "vote", who: rest[0].k, now: 9001 });
+    go(rest[2].pid, { t: "vote", who: rest[0].k, now: 9002 });
+    go("a", { t: "reveal", now: 9003 });
+    go("a", { t: "game", game: "anecdotas" });
+    go("a", { t: "next", now: 9500, rnd: [] });
+    go("a", { t: "tovote" });
+    const fake = s.round.cands.find((k: string) => k !== s.round.owner), voter = s.players.find((p: any) => !s.round.cands.includes(p.k));
+    go(voter.pid, { t: "vote", who: fake, now: 9600 });
+    expect(go("a", { t: "end" }).ok).toBe(true);
+    const e = (logic.viewFor(s, "b") as any).end;
+    expect(e.best.song).toMatchObject({ n: 2, of: 3, by: own });
+    expect(e.best.anecdotas).toMatchObject({ n: 1, who: fake });
+    expect(e.eye).toEqual({ n: 1, who: [rest[0].k] });
+    const win = s.players.find((p: any) => e.winners.includes(p.k)), other = s.players.find((p: any) => !e.winners.includes(p.k));
+    expect(go(other.pid, { t: "dance", title: "Macarena" }).ok).toBe(false);
+    expect(go(win.pid, { t: "dance", title: "Macarena", artist: "Los del Río" }).ok).toBe(true);
+    expect((logic.viewFor(s, "b") as any).end.dance.title).toBe("Macarena");
+    go("a", { t: "again" });
+    expect([s.best, s.dance, s.players.every((p: any) => p.score === 10 && !p.hits)]).toEqual([{}, null, true]);
+  });
+});
+
 describe("reloj y pulsador (reglas puras)", () => {
   it("el rapido paga por orden de llegada y encadena la siguiente", () => {
     let s: any = logic.setup([]);
