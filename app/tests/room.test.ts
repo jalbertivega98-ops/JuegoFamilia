@@ -211,7 +211,7 @@ describe("la cancion secreta", () => {
     v.teams.forEach((x: any, i: number) => expect(v.players.find((p: any) => p.k === x.cap).team).toBe(i));
     act(c.ana, { t: "next" });
     const b = (await last(c.dora, (x) => x.battle, "song")).battle;
-    expect(b.preview).toMatch(/^https:/);
+    expect(b.track).toBeGreaterThan(0);
     expect(b.song).toBeNull();
   });
 
@@ -320,7 +320,7 @@ describe("reloj y pulsador (reglas puras)", () => {
     expect((logic.viewFor(s, "b") as any).round.reveal.podium).toEqual(["e", "f", "c"].map(k));
   });
   it("paralo y canta: solo portavoces, +3 a cada uno si acierta, -1 si falla", () => {
-    const H = Array.from({ length: 9 }, (_, id) => ({ id, era: "80", title: "T" + id, artist: "A", preview: "https://x", art: "" }));
+    const H = Array.from({ length: 9 }, (_, id) => ({ id, era: "80", title: "T" + id, artist: "A", track: 7, cuts: [] }));
     let s: any = logic.setup([]);
     const go = (pid: string, a: any) => { const x = logic.validateAction(s, pid, a); if (x.ok) s = logic.applyAction(s, pid, a); return x; };
     for (const p of "abcdef") { go(p, { t: "name", name: p }); go(p, { t: "photo", k: s.players.at(-1).k }); for (const kind of ["verdad", "oculta"]) go(p, { t: "song", kind, title: kind + p }); }
@@ -363,15 +363,15 @@ describe("los años", () => {
     expect(Object.keys(YEARS).map(Number)).toEqual(Array.from({ length: 94 }, (_, i) => 1930 + i));
     for (const [y, { facts, song }] of Object.entries(YEARS)) {
       expect(facts.length).toBe(3);
-      for (const [text, img] of facts) { expect(text).not.toContain(y); expect(img).toMatch(/^$|^(commons|es)\//); }
-      expect(song.preview).toMatch(/^https:\/\/[a-z0-9-]+\.itunes\.apple\.com\//);
+      for (const [text, img] of facts) { expect(text).not.toContain(y); expect(img).toMatch(/^$|\.(jpe?g|png|svg)$/i); }
+      expect(song.track).toBeGreaterThan(0);
     }
   });
 });
 
 describe("la noche entera", () => {
   it("seis juegos seguidos, cada uno presentado, y todos salen una vez", () => {
-    const H = Array.from({ length: 40 }, (_, id) => ({ id, era: "80", title: "T" + id, artist: "A", preview: "https://x", art: "" }));
+    const H = Array.from({ length: 40 }, (_, id) => ({ id, era: "80", title: "T" + id, artist: "A", track: 7, cuts: [] }));
     for (const n of [4, 9, 14]) {
       let s: any = logic.setup([]), now = 0;
       const go = (pid: string, a: any) => { const x = logic.validateAction(s, pid, a); if (x.ok) s = logic.applyAction(s, pid, a); return x; };

@@ -50,7 +50,8 @@ export default {
     // Buscador de canciones, para los móviles que no pueden llamar a iTunes directamente.
     if (url.pathname === "/buscar" && request.method === "GET") {
       const q = new URLSearchParams({ term: (url.searchParams.get("term") ?? "").slice(0, 100), entity: "song", country: "ES", limit: "12" });
-      const r = await fetch(`https://itunes.apple.com/search?${q}`, { cf: { cacheTtl: 86400, cacheEverything: true } });
+      const id = /^\d{1,12}$/.exec(url.searchParams.get("id") ?? "")?.[0];
+      const r = await fetch(id ? `https://itunes.apple.com/lookup?id=${id}&country=ES` : `https://itunes.apple.com/search?${q}`, { cf: { cacheTtl: 86400, cacheEverything: true } });
       return new Response(r.body, { status: r.ok ? 200 : 502, headers: { "Content-Type": "application/json", "Cache-Control": "public, max-age=86400" } });
     }
 

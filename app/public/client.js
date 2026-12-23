@@ -14,7 +14,7 @@ const link = (m) => {
   return u.href + (m ? (u.search ? "&" : "?") + m : "");
 };
 
-const VER = 22;
+const VER = 23;
 // Al rellenar no se explica para qué es nada: forma parte de la gracia.
 const KINDS = {
   verdad: { t: "Una canción muy tuya", d: "La que te define o te trae un buen recuerdo." },
@@ -242,7 +242,7 @@ const writer = (g, n) => {
 };
 const yearForm = (n) => `${n ? steps(n) : ""}<h1>¿En qué año naciste?</h1><p>Sin quitarte años, que saldrá en la tele.</p>
     <form data-f="born" class="card"><label>Año<input id="born" maxlength="4" inputmode="numeric" autocomplete="off" placeholder="1980" value="${v.me.year || ""}"></label><button class="go">Guardar</button></form>${v.me.year ? `<button data-a="noedit">Dejar el que tenía</button>` : ""}`;
-const wiki = (p) => `https://${p.includes("/thumb/") ? "thumb" : "upload"}.wikimedia.org/wikipedia/${p}`;
+const wiki = (name) => `https://commons.wikimedia.org/wiki/Special:FilePath/${encodeURIComponent(name)}?width=960`;
 const clueList = (list) => `<div class="clues">${list.map(([x, img], i) => `<div class="card ${img ? "shot" : ""}" style="animation-delay:${(i * 6 - Math.max(0, 32 - ((v.due || 0) - Date.now()) / 1000)).toFixed(1)}s">${img ? `<img alt="" src="${esc(wiki(img))}">` : ""}<b>${esc(x)}</b></div>`).join("")}</div>`;
 const searchBox = (kind) => `<div class="card"><label>Busca la canción<input id="q" data-kind="${kind}" maxlength="100" autocomplete="off" autocorrect="off" enterkeyhint="search" placeholder="Título y artista"></label><div id="res"></div></div>`;
 const picker = (kind) => `<h1>${KINDS[kind].t}</h1><p>${KINDS[kind].d}</p>${searchBox(kind)}`;
@@ -292,7 +292,7 @@ function movil() {
   if (!v.mySongs.verdad) return steps(3) + picker("verdad");
   if (!v.mySongs.oculta) return steps(4) + picker("oculta");
 
-  if (!["stage", "vote", "end"].includes(v.phase)) {
+  if (v.phase === "lobby" || v.phase === "intro") {
     if (!me.texts.anecdotas) return writer("anecdotas", 5);
     if (!me.texts.odios) return writer("odios", 6);
     if (!me.year) return yearForm(7);
@@ -397,6 +397,17 @@ $("app").addEventListener("input", (e) => {
   if (q.length < 2) { found = { q, list: null }; showResults(); return; }
   st = setTimeout(() => search(q), 400);
 });
+/** Canciones de la app: se piden a la API de Apple por su ficha, al empezar la ronda. */
+const tracks = {}, asked = {};
+const load = (id) => (asked[id] ??= (async () => {
+  for (const u of [`https://itunes.apple.com/lookup?id=${id}&country=ES`, `/buscar?id=${id}`]) {
+    try {
+      const x = (await (await fetch(u)).json()).results[0];
+      if (x?.previewUrl) return (tracks[id] = { src: x.previewUrl, art: String(x.artworkUrl100 || "").replace("100x100", "300x300") });
+    } catch {}
+  }
+  delete asked[id];
+})());
 async function search(q) {
   found = { q, list: null, busy: true };
   showResults();
@@ -497,7 +508,7 @@ function tele() {
     const b = v.battle;
     if (!b) return `<section class="wide"><p class="when">${GAMES.batalla.t}</p><h1>Los equipos</h1><div class="squads">${v.teams.map((t, i) => `<div class="card"><h2 class="pts">${TEAMS[i]}</h2>${pic(t.cap, "l")}<h3>${esc(nameOf(t.cap))}, portavoz</h3><div class="names">${v.players.filter((p) => p.team === i && p.k !== t.cap).map((p) => `<span>${pic(p.k, "s")}${esc(p.name)}</span>`).join("")}</div></div>`).join("")}</div></section>`;
     const who = b.buzz !== null ? esc(nameOf(captain(b.buzz))) : "";
-    const head = b.won !== null ? `<h1>${wonText()}</h1>${songCard(b.song)}`
+    const head = b.won !== null ? `<h1>${wonText()}</h1>${songCard({ ...b.song, art: tracks[b.track]?.art })}`
       : b.buzz === null ? `<p class="when">${ERAS[b.era] || ""}</p><h1>¿Os la sabéis?</h1><div class="wave" aria-hidden="true">${"<i></i>".repeat(24)}</div>${clock(31)}`
       : b.step === "claimed" ? `<p class="when">La ha parado ${who}</p><h1>¡Es para ${TEAMS[b.buzz]}!</h1><div class="wave" aria-hidden="true">${"<i></i>".repeat(24)}</div><p>Se va a cortar en cualquier momento…</p>`
       : b.step === "sing" ? `<p class="when">${TEAMS[b.buzz]}</p><h1>¡Sigue cantando, ${who}!</h1>${clock(12)}`
@@ -526,12 +537,13 @@ function cueNow() {
     if (!b) return null;
     // Al pulsar no se corta en seco: sigue hasta mitad de una frase. Luego suena
     // desde un poco antes del corte, para oír la frase entera.
-    if (b.won === null && b.step === "claimed") return { key: `${n}-corte`, srcs: [b.preview], cutting: true };
-    if (b.won === null && b.step === "sing") return { key: `${n}-canta`, srcs: [b.preview], hold: true };
-    if (b.won === null && b.step === "check") return { key: `${n}-sigue`, srcs: [b.preview], resume: true, back: 2.5 };
-    if (b.buzz !== null) return { key: `${n}-${b.good ? "bien" : "mal"}`, srcs: [b.preview], resume: true, end: b.good, sad: !b.good };
+    const src = tracks[b.track]?.src, track = b.track;
+    if (b.won === null && b.step === "claimed") return { key: `${n}-corte`, srcs: src ? [src] : [], cutting: true };
+    if (b.won === null && b.step === "sing") return { key: `${n}-canta`, srcs: src ? [src] : [], hold: true };
+    if (b.won === null && b.step === "check") return { key: `${n}-sigue`, srcs: src ? [src] : [], resume: true, back: 2.5 };
+    if (b.buzz !== null) return { key: `${n}-${b.good ? "bien" : "mal"}`, srcs: src ? [src] : [], resume: true, end: b.good, sad: !b.good };
     if (b.won !== null) return { key: `${n}-nadie`, srcs: [] };
-    return { key: `${n}-${b.play}`, srcs: [b.preview], start: b.play === 1, ramp: 400 };
+    return { key: `${n}-${b.play}`, track, srcs: src ? [src] : [], start: b.play === 1, ramp: 400 };
   }
   if (v.phase === "end") {
     const d = v.end.dance;
@@ -541,7 +553,7 @@ function cueNow() {
   if (!r) return null;
   const mine = v.music === "tele" && r.preview;
   if (v.phase === "stage") return { key: `${n}-stage`, srcs: [], start: true };
-  if (v.phase === "vote" && isYear()) return { key: `${n}-${r.play}`, srcs: r.tune.preview ? [r.tune.preview] : [], start: r.play === 1, ramp: 2500 };
+  if (v.phase === "vote" && isYear()) return { key: `${n}-${r.play}`, track: r.tune.track, srcs: tracks[r.tune.track] ? [tracks[r.tune.track].src] : [], start: r.play === 1, ramp: 2500 };
   if (v.phase === "vote" && !isTale()) return { key: `${n}-${r.play}`, srcs: mine ? [r.preview] : [], start: r.play === 1, ramp: 3500 };
   if (v.phase === "reveal") return { key: `${n}-reveal`, srcs: mine ? [r.preview] : [], ramp: 1200, end: true };
   return null;
@@ -567,11 +579,20 @@ function music() {
     else { audio.pause(); audio.volume = 0; audio.src = song; audio.load(); }
     const play = () => {
       if (key !== nowKey) return;
-      if (song) enter(c.ramp || 400); else ambient();
+      if (song) return enter(c.ramp || 400);
+      if (!c?.track) return ambient();
+      load(c.track).then((x) => {
+        if (key !== nowKey) return;
+        if (!x) { toast("Esta canción no se ha podido cargar"); return ambient(); }
+        clearInterval(fade);
+        audio.pause(); audio.volume = 0; audio.src = x.src; audio.load();
+        enter(c.ramp || 400);
+      });
     };
     // Al empezar cada ronda: 3, 2, 1 y entra la música.
     if (c?.start) countdown(key, play);
-    else if (song) play();
+    else if (song || c?.track) play();
+    if (c?.track) load(c.track);
   }
   ambient();
 }
@@ -635,43 +656,71 @@ function note(to, f, at, len, type, vol) {
   g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(vol, at + 0.012); g.gain.exponentialRampToValueAtTime(0.0008, at + len);
   o.connect(g).connect(to); o.start(at); o.stop(at + len + 0.03);
 }
+const turns = {};
 const hz = (m) => 440 * 2 ** ((m - 69) / 12);
 // Melodías como [nota, corcheas] y un bajo por compás.
 const HALLS = [[79,3],[77,1],[76,2],[74,2],[72,2],[74,2],[76,2],[72,2],[74,1],[76,1],[77,1],[74,1],[76,3],[74,1],[72,2],[71,2],[72,4]];
 const TUNES = [
+  // Noche de paz
+  { e: 0.24, bar: 6, m: [[67,3],[69,1],[67,2],[64,6],[67,3],[69,1],[67,2],[64,6],[74,4],[74,2],[71,6],[72,4],[72,2],[67,6],[69,4],[69,2],[72,3],[71,1],[69,2],[67,3],[69,1],[67,2],[64,6],[69,4],[69,2],[72,3],[71,1],[69,2],[67,3],[69,1],[67,2],[64,6],[74,4],[74,2],[77,3],[74,1],[71,2],[72,6],[76,6],[72,2],[67,2],[64,2],[67,3],[65,1],[62,2],[60,12]],
+    b: [48,48,48,48,43,43,48,48,53,53,48,48,53,53,48,48,43,43,48,48,48,43,48,48] },
+  // Al mundo paz
+  { m: [[72,4],[71,3],[69,1],[67,6],[65,2],[64,4],[62,4],[60,6],[67,2],[69,6],[69,2],[71,6],[71,2],[72,6],[72,2],[72,2],[71,2],[69,2],[67,2],[67,3],[65,1],[64,2],[72,2],[72,2],[71,2],[69,2],[67,2],[67,3],[65,1],[64,2],[64,2],[64,2],[64,2],[64,2],[64,1],[65,1],[67,6],[65,1],[64,1],[62,2],[62,2],[62,2],[62,1],[64,1],[65,6],[64,1],[62,1],[60,2],[72,4],[69,2],[67,3],[65,1],[64,2],[65,2],[64,4],[62,4],[60,8]],
+    b: [48,43,48,48,53,43,48,48,48,48,48,48,48,43,43,48,48,43,48] },
+  // We wish you a merry Christmas
+  { e: 0.2, bar: 6, m: [[0,4],[67,2],[72,2],[72,1],[74,1],[72,1],[71,1],[69,2],[69,2],[69,2],[74,2],[74,1],[76,1],[74,1],[72,1],[71,2],[67,2],[67,2],[76,2],[76,1],[77,1],[76,1],[74,1],[72,2],[69,2],[67,1],[67,1],[69,2],[74,2],[71,2],[72,4],[67,2],[72,2],[72,2],[72,2],[71,4],[71,2],[72,2],[71,2],[69,2],[67,4],[74,2],[76,2],[74,2],[72,2],[79,2],[67,2],[67,1],[67,1],[69,2],[74,2],[71,2],[72,6]],
+    b: [43,48,53,50,43,40,45,43,48,48,43,50,43,48,48,43,48] },
+  // Himno de la alegría
+  { e: 0.19, m: [...[0,1].flatMap((x) => [[76,2],[76,2],[77,2],[79,2],[79,2],[77,2],[76,2],[74,2],[72,2],[72,2],[74,2],[76,2],...(x ? [[74,3],[72,1],[72,4]] : [[76,3],[74,1],[74,4]])]),[74,2],[74,2],[76,2],[72,2],[74,2],[76,1],[77,1],[76,2],[72,2],[74,2],[76,1],[77,1],[76,2],[74,2],[72,2],[74,2],[67,4],[76,2],[76,2],[77,2],[79,2],[79,2],[77,2],[76,2],[74,2],[72,2],[72,2],[74,2],[76,2],[74,3],[72,1],[72,4]],
+    b: [48,43,48,43,48,43,48,48,43,43,43,43,48,43,48,48] },
+  // Jingle bells y Deck the halls
   { m: [[76,2],[76,2],[76,4],[76,2],[76,2],[76,4],[76,2],[79,2],[72,3],[74,1],[76,8],[77,2],[77,2],[77,3],[77,1],[77,2],[76,2],[76,2],[76,1],[76,1],[76,2],[74,2],[74,2],[76,2],[74,4],[79,4],
       [76,2],[76,2],[76,4],[76,2],[76,2],[76,4],[76,2],[79,2],[72,3],[74,1],[76,8],[77,2],[77,2],[77,3],[77,1],[77,2],[76,2],[76,2],[76,1],[76,1],[79,2],[79,2],[77,2],[74,2],[72,8]],
     b: [48,48,48,48,53,48,50,43,48,48,48,48,53,48,43,48] },
   { m: [...HALLS, ...HALLS, [74,3],[76,1],[77,2],[74,2],[76,3],[77,1],[79,2],[74,2],[76,1],[78,1],[79,2],[81,1],[83,1],[84,2],[83,2],[81,2],[79,4],[79,3],[77,1],[76,2],[74,2],[72,2],[74,2],[76,2],[72,2],[81,1],[81,1],[81,1],[81,1],[79,3],[77,1],[76,2],[74,2],[72,4]],
     b: [48,48,43,48,48,48,43,48,43,48,50,43,48,48,53,43] },
 ];
+/** Acordes tranquilos y ritmos de votar. Cada vez suena uno distinto. */
+const CALMS = [
+  { e: 0.29, c: [[45, 60, 64, 67], [50, 60, 66, 69], [43, 59, 62, 66], [40, 59, 62, 67]] },
+  { e: 0.27, c: [[48, 64, 67, 72], [45, 60, 64, 69], [41, 60, 65, 69], [43, 59, 62, 67]] },
+  { e: 0.25, c: [[50, 60, 65, 69], [43, 59, 65, 69], [48, 59, 64, 67], [45, 61, 64, 67]] },
+  { e: 0.31, c: [[41, 60, 64, 69], [43, 59, 62, 67], [40, 59, 64, 67], [45, 60, 64, 67]] },
+];
+// Bajo y tercera (menor 3, mayor 4) de cada compás, y el dibujo de notas del acorde.
+const VOTES = [
+  { e: 0.2, r: [[45, 3], [41, 4], [38, 3], [40, 4]], p: [0, 1, 2, 3, 2, 1, 0, 1] },
+  { e: 0.19, r: [[38, 3], [46, 4], [43, 3], [45, 4]], p: [0, 2, 1, 2, 3, 2, 1, 2] },
+  { e: 0.21, r: [[40, 3], [36, 4], [43, 4], [47, 4]], p: [3, 2, 1, 0, 1, 2, 3, 2] },
+];
 /** Cada fondo programa una vuelta desde `t` y devuelve cuánto dura. */
 const BEDS = {
   lobby(to, t, turn) {
-    const e = 0.17, { m, b } = TUNES[turn % TUNES.length];
+    const { m, b, e = 0.17, bar = 8 } = TUNES[turn % TUNES.length], all = m.reduce((n, [, d]) => n + d, 0);
     let at = t;
-    for (const [n, d] of m) { note(to, hz(n), at, d * e * 0.95 + 0.15, "triangle", 0.15); note(to, hz(n + 12), at, 0.25, "sine", 0.055); at += d * e; }
-    b.forEach((n, i) => { for (const [k, up] of [[0, 0], [4, 7]]) note(to, hz(n + up), t + (i * 8 + k) * e, 0.5, "sine", 0.18); });
-    for (let i = 2; i < 128; i += 4) note(to, 3200, t + i * e, 0.05, "square", 0.01);
-    return 129 * e;
+    for (const [n, d] of m) { if (n) { note(to, hz(n), at, d * e * 0.95 + 0.15, "triangle", 0.15); note(to, hz(n + 12), at, 0.25, "sine", 0.055); } at += d * e; }
+    b.forEach((n, i) => { for (const [k, up] of [[0, 0], [bar / 2, 7]]) note(to, hz(n + up), t + (i * bar + k) * e, 0.5, "sine", 0.18); });
+    for (let i = 2; i < all; i += bar / 2) note(to, 3200, t + i * e, 0.05, "square", 0.01);
+    return (all + 1) * e;
   },
-  calm(to, t) {
-    const e = 0.29, chords = [[45, 60, 64, 67], [50, 60, 66, 69], [43, 59, 62, 66], [40, 59, 62, 67]];
-    chords.forEach(([b, ...c], i) => {
+  calm(to, t, turn) {
+    const { e, c: chords } = CALMS[turn % CALMS.length];
+    // Cada fondo da dos vueltas antes de cambiar al siguiente.
+    [...chords, ...chords].forEach(([b, ...c], i) => {
       const s = t + i * 8 * e;
       for (const [k, up] of [[0, 0], [3, 7], [6, 12]]) note(to, hz(b + up), s + k * e, 0.6, "sine", 0.13);
       for (const k of [2, 5]) for (const n of c) note(to, hz(n), s + k * e, 0.42, "triangle", 0.03);
-      [0, 1, 2, 1].forEach((n, k) => note(to, hz(c[n] + 12), s + (k * 2 + 1) * e, 0.5, "sine", 0.03));
+      (i < 4 ? [0, 1, 2, 1] : [2, 1, 0, 1]).forEach((n, k) => note(to, hz(c[n] + 12), s + (k * 2 + 1) * e, 0.5, "sine", 0.03));
       for (let k = 0; k < 8; k++) note(to, 5200, s + k * e, 0.03, "square", k % 2 ? 0.006 : 0.003);
     });
-    return 32 * e;
+    return 64 * e;
   },
-  vote(to, t) {
-    const e = 0.2;
-    [45, 41, 38, 40].forEach((b, i) => {
-      const s = t + i * 8 * e;
+  vote(to, t, turn) {
+    const { e, r, p } = VOTES[turn % VOTES.length];
+    r.forEach(([b, third], i) => {
+      const s = t + i * 8 * e, tones = [0, third, 7, 12];
       for (let k = 0; k < 8; k++) note(to, hz(b + (k % 4 === 3 ? 12 : 0)), s + k * e, 0.17, "triangle", 0.15);
-      [0, 3, 7, 12, 7, 3, 0, 3].forEach((n, k) => note(to, hz(b + 24 + (i === 3 && n === 3 ? 4 : i === 1 && n === 3 ? 4 : n)), s + k * e, 0.16, "square", 0.02));
+      p.forEach((n, k) => note(to, hz(b + 24 + tones[n]), s + k * e, 0.16, "square", 0.02));
       for (const k of [0, 2, 4, 6]) note(to, k % 4 ? 740 : 988, s + k * e, 0.06, "square", 0.025);
     });
     return 32 * e;
@@ -707,8 +756,10 @@ function ambient() {
   to.gain.setValueAtTime(0, now);
   to.gain.linearRampToValueAtTime(1, now + rise);
   to.connect(ac.destination);
-  let t = ac.currentTime + 0.1, turn = 0;
-  const pass = () => { t += BEDS[want](to, t, turn++); };
+  let t = ac.currentTime + 0.1;
+  // El turno no vuelve a cero: al regresar a un fondo suena el siguiente de la lista.
+  const mine = (turns[want] = (turns[want] ?? rand(12)) + 1);
+  const pass = () => { t += BEDS[want](to, t, want === "vote" ? mine : turns[want]++); };
   pass();
   loop = setInterval(() => { if (t - ac.currentTime < 3) pass(); }, 800);
 }

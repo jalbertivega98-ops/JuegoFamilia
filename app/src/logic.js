@@ -43,7 +43,7 @@ const HITS = 12;
 /** Juegos de texto: dónde está lo que escribió cada uno, si ya ha salido y su mínimo. */
 export const TEXTS = { anecdotas: { field: "story", used: "told", min: 20 }, odios: { field: "hate", used: "hated", min: 6 } };
 /** Cambia con cada versión de las pantallas: las que se queden viejas se recargan. */
-export const VER = 22;
+export const VER = 23;
 /** Años de nacimiento que admite el juego: los que tienen sucesos. */
 export const BORN = [1930, 2023];
 /** Textos: acertar, y ser quien más votos saca. */
@@ -81,7 +81,7 @@ function fresh(prev) {
   if (s.round && !(s.round.claim && s.round.owner)) { s.round = null; s.phase = "lobby"; }
   // Las canciones ya no sacan a tres personas, y la batalla la lleva la app.
   if (s.round && !TEXTS[s.round.game] && !s.round.at) { s.round = null; s.phase = "lobby"; }
-  if (s.battle && (!s.battle.step || s.battle.step === "vote")) s.battle = null;
+  if (s.battle && (!s.battle.step || s.battle.step === "vote" || !s.battle.song.track)) s.battle = null;
   if (s.teams.some((x) => !x.cap)) { s.teams = []; s.battle = null; if (s.phase === "battle") s.phase = "lobby"; }
   if (!GAMES.includes(s.game)) s.game = GAMES[0];
   if (!["lobby", "intro", "stage", "vote", "reveal", "battle", "end"].includes(s.phase)) s.phase = "lobby";
@@ -238,7 +238,7 @@ function nextRound(s, rnd, now, years) {
   s.count[game] = (s.count[game] || 0) + 1;
   if (game === "epoca") {
     const { year } = people.find((p) => p.k === it.by);
-    const { facts: clues, song: tune } = (years || {})[year] || { facts: [], song: { title: "", artist: "", preview: "" } };
+    const { facts: clues, song: tune } = (years || {})[year] || { facts: [], song: { title: "", artist: "", track: 0 } };
     const owners = people.filter((p) => p.year === year).map((p) => p.k);
     s.round = { game, owner: it.by, owners, year, clues, tune, song: null, cands: people.map((p) => p.k), claim: [], votes: [], gains: null, play: 1, at: now + T.count };
     s.phase = "vote";
@@ -650,8 +650,8 @@ function battleView(s) {
   if (!b) return null;
   const done = b.won !== null, h = b.song;
   return {
-    step: b.step, buzz: b.buzz, won: b.won, good: !!b.good, play: b.play, era: h.era, preview: h.preview, cuts: h.cuts || [],
-    song: done ? { title: h.title, artist: h.artist, art: h.art } : null,
+    step: b.step, buzz: b.buzz, won: b.won, good: !!b.good, play: b.play, era: h.era, track: h.track, cuts: h.cuts || [],
+    song: done ? { title: h.title, artist: h.artist, art: "" } : null,
   };
 }
 

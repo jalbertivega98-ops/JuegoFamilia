@@ -19,7 +19,8 @@ En «Páralo y canta», el primer portavoz que pulsa se queda la canción, que s
 media frase y él la sigue. Suena cómo era y quien organiza decide.
 
 Todos empiezan con 10 puntos. La música la pone la pantalla grande con trozos de
-30 segundos del catálogo de iTunes.
+30 segundos que pide a la API pública de Apple en el momento; la app no guarda audio,
+carátulas ni enlaces.
 
 ## Pantallas
 
