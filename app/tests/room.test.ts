@@ -118,6 +118,8 @@ describe("la cancion secreta", () => {
   it("apuesta: todos a la vez, nadie sabe si acierta hasta el final, y se gana o pierde lo apostado", async () => {
     const { c, k, ids } = await table();
     act(c.ana, { t: "game", game: "apuesta" });
+    act(c.ana, { t: "next" });
+    expect((await last(c.beto, (x) => x.phase === "intro", "intro")).intro).toMatchObject({ game: "apuesta", at: 1, of: 5, rounds: 5 });
     const fichas: any = Object.fromEntries(ids.map((x) => [x, 10]));
     const seen = new Set<string>();
     for (let n = 1; n <= 3; n++) {
@@ -146,7 +148,7 @@ describe("la cancion secreta", () => {
       const r = await last(c.ana, (x) => x.phase === "reveal" && x.rounds === n, "reveal");
       expect(r.round.reveal.by).toBe(k[owner]);
       seen.add(r.round.reveal.song.title);
-      const want: any = { [crowd[1]!]: 1, [crowd[2]!]: 3, [crowd[3]!]: -3, [crowd[0]!]: -2 };
+      const want: any = { [crowd[1]!]: 1, [crowd[2]!]: 3, [crowd[3]!]: -2, [crowd[0]!]: -1 };
       for (const [id, g] of Object.entries(want) as any) { const real = Math.max(g, -fichas[id]); fichas[id] += real; if (real) expect(r.round.reveal.gains[k[id]]).toBe(real); }
       for (const p of r.players) expect(p.score).toBe(fichas[p.name]);
     }
@@ -156,6 +158,7 @@ describe("la cancion secreta", () => {
   it("textos: tres lo defienden, votos a la vista y salidas repartidas", async () => {
     const { c, k, ids, name } = await table();
     act(c.ana, { t: "game", game: "odios" });
+    act(c.ana, { t: "next" });
     const times: any = Object.fromEntries(ids.map((x) => [x, 0]));
     for (let i = 0; i < 5; i++) {
       act(c.ana, { t: "next" });
@@ -171,10 +174,10 @@ describe("la cancion secreta", () => {
       expect((await last(c[stage[0]], (x) => x.round.votes === 1, "tally")).round.tally).toMatchObject([{ k: k[crowd[0]!], who: pick }]);
       act(c[crowd[1]!], { t: "vote", who: pick });
       const g = (await last(c.ana, (x) => x.phase === "reveal" && x.rounds === i + 1, "reveal")).round.reveal;
-      expect(g.gains).toEqual(pick === k[owner] ? { [pick]: 2, [k[crowd[0]!]]: 1, [k[crowd[1]!]]: 1 } : { [pick]: 2 });
+      expect(g.gains).toEqual(pick === k[owner] ? { [pick]: 3, [k[crowd[0]!]]: 2, [k[crowd[1]!]]: 2 } : { [pick]: 3 });
     }
-    act(c.ana, { t: "game", game: "mezcla" });
-    expect((await last(c.ana, (x) => x.game === "mezcla", "mezcla")).left).toBe(15);
+    act(c.ana, { t: "next" });
+    expect((await last(c.ana, (x) => x.phase === "intro" && x.rounds === 5, "siguiente")).game).toBe("canciones");
   });
 
   it("con menos de 4 no empieza y los secretos no llegan ni a quien organiza", async () => {
@@ -199,6 +202,7 @@ describe("la cancion secreta", () => {
   it("paralo y canta: tres equipos con portavoz y el titulo escondido", async () => {
     const { c } = await table(5);
     act(c.ana, { t: "game", game: "batalla" });
+    act(c.ana, { t: "next" });
     act(c.ana, { t: "next" });
     const v = await last(c.ana, (x) => x.phase === "battle", "teams");
     expect([0, 1, 2].map((i) => v.players.filter((p: any) => p.team === i).length)).toEqual([2, 2, 1]);
@@ -239,6 +243,7 @@ describe("final", () => {
     for (const p of "abcd") { go(p, { t: "name", name: p }); const k = s.players.at(-1).k; go(p, { t: "photo", k }); for (const kind of ["verdad", "oculta"]) go(p, { t: "song", kind, title: kind + p }); go(p, { t: "text", kind: "anecdotas", text: "Una anecdota bien larga de " + p }); }
     go("a", { t: "host", pin: "1234" });
     go("a", { t: "game", game: "canciones" });
+    go("a", { t: "next" });
     go("a", { t: "next", now: 0, rnd: [] });
     const own = s.round.owner, rest = s.players.filter((p: any) => p.k !== own);
     go(rest[0].pid, { t: "vote", who: own, now: 9000 });
@@ -246,6 +251,7 @@ describe("final", () => {
     go(rest[2].pid, { t: "vote", who: rest[0].k, now: 9002 });
     go("a", { t: "reveal", now: 9003 });
     go("a", { t: "game", game: "anecdotas" });
+    go("a", { t: "next" });
     go("a", { t: "next", now: 9500, rnd: [] });
     go("a", { t: "tovote" });
     const fake = s.round.cands.find((k: string) => k !== s.round.owner), voter = s.players.find((p: any) => !s.round.cands.includes(p.k));
@@ -259,6 +265,8 @@ describe("final", () => {
     expect(go(other.pid, { t: "dance", title: "Macarena" }).ok).toBe(false);
     expect(go(win.pid, { t: "dance", title: "Macarena", artist: "Los del Río" }).ok).toBe(true);
     expect((logic.viewFor(s, "b") as any).end.dance.title).toBe("Macarena");
+    go("a", { t: "restart" });
+    expect([s.songs.length, s.songs.some((x: any) => x.played), s.players[0].score, s.done, s.phase]).toEqual([8, false, 10, [], "lobby"]);
     go("a", { t: "again" });
     expect([s.best, s.dance, s.players.every((p: any) => p.score === 10 && !p.hits)]).toEqual([{}, null, true]);
   });
@@ -271,7 +279,9 @@ describe("reloj y pulsador (reglas puras)", () => {
     for (const p of "abcdef") { go(p, { t: "name", name: p }); const k = s.players.at(-1).k; go(p, { t: "photo", k }); for (const kind of ["verdad", "oculta"]) go(p, { t: "song", kind, title: kind + p }); }
     go("a", { t: "host", pin: "1234" });
     go("a", { t: "game", game: "canciones" });
-    expect((logic.viewFor(s, "a") as any).left).toBe(12);
+    expect((logic.viewFor(s, "a") as any).left).toBe(6);
+    go("a", { t: "next" });
+    expect(s.phase).toBe("intro");
     expect(go("a", { t: "next", now: 1000, rnd: Array(9).fill(0) }).ok).toBe(true);
     const own = s.players.find((p: any) => p.k === s.round.owner), rest = s.players.filter((p: any) => p !== own);
     rest.forEach((p: any, i: number) => go(p.pid, { t: "vote", who: i === 1 ? rest[0].k : own.k, bet: 3, now: 5000 + i }));
@@ -286,13 +296,14 @@ describe("reloj y pulsador (reglas puras)", () => {
     go("a", { t: "lobby", now: 91000 });
     expect(s.due).toBeNull();
   });
-  it("paralo y canta: solo portavoces, +2 si acierta, -1 si falla", () => {
+  it("paralo y canta: solo portavoces, +3 a cada uno si acierta, -1 si falla", () => {
     const H = Array.from({ length: 9 }, (_, id) => ({ id, era: "80", title: "T" + id, artist: "A", preview: "https://x", art: "" }));
     let s: any = logic.setup([]);
     const go = (pid: string, a: any) => { const x = logic.validateAction(s, pid, a); if (x.ok) s = logic.applyAction(s, pid, a); return x; };
-    for (const p of "abcdef") go(p, { t: "name", name: p });
+    for (const p of "abcdef") { go(p, { t: "name", name: p }); go(p, { t: "photo", k: s.players.at(-1).k }); for (const kind of ["verdad", "oculta"]) go(p, { t: "song", kind, title: kind + p }); }
     go("a", { t: "host", pin: "1234" });
     go("a", { t: "game", game: "batalla" });
+    go("a", { t: "next" });
     go("a", { t: "next", rnd: [0.1, 0.2, 0.3, 0.4, 0.5, 0.6] });
     const cap = (i: number) => s.players.find((p: any) => p.k === s.teams[i].cap).pid;
     const mate = s.players.find((p: any) => p.team === 0 && p.k !== s.teams[0].cap);
@@ -316,10 +327,42 @@ describe("reloj y pulsador (reglas puras)", () => {
     expect(go(mate.pid, { t: "buzz", now: 29000 }).ok).toBe(true);
     for (const want of ["sing", "check"]) { go("", { t: "timeup", server: true, now: s.due }); expect(s.battle.step).toBe(want); }
     go("a", { t: "judge", good: false });
-    expect(s.teams.map((x: any) => x.score)).toEqual([-1, 2, 0]);
+    expect(s.teams.map((x: any) => x.score)).toEqual([-1, 3, 0]);
+    for (const p of s.players) expect(p.score).toBe(10 + [-1, 3, 0][p.team]!);
     go("a", { t: "next", now: 40000, hits: H });
     go("", { t: "timeup", server: true, now: s.due });
-    expect([s.battle.won, s.teams.map((x: any) => x.score)]).toEqual([-1, [-1, 2, 0]]);
+    expect([s.battle.won, s.teams.map((x: any) => x.score)]).toEqual([-1, [-1, 3, 0]]);
+  });
+});
+
+describe("la noche entera", () => {
+  it("cinco juegos seguidos, cada uno presentado, y todos salen una vez", () => {
+    const H = Array.from({ length: 40 }, (_, id) => ({ id, era: "80", title: "T" + id, artist: "A", preview: "https://x", art: "" }));
+    for (const n of [4, 9, 14]) {
+      let s: any = logic.setup([]), now = 0;
+      const go = (pid: string, a: any) => { const x = logic.validateAction(s, pid, a); if (x.ok) s = logic.applyAction(s, pid, a); return x; };
+      const ids = "abcdefghijklmn".slice(0, n);
+      for (const p of ids) { go(p, { t: "name", name: p }); go(p, { t: "photo", k: s.players.at(-1).k }); for (const kind of ["verdad", "oculta"]) go(p, { t: "song", kind, title: kind + p }); go(p, { t: "text", kind: "anecdotas", text: "Una anecdota bien larga de " + p }); go(p, { t: "text", kind: "odios", text: "Odio mucho a " + p }); }
+      go("a", { t: "host", pin: "1234" });
+      const intros: string[] = [], owners: any = {};
+      for (let i = 0; i < 400; i++) {
+        const v: any = logic.viewFor(s, "a"), rnd = Array.from({ length: 200 }, Math.random);
+        now += 50000;
+        if (s.phase === "intro") { if (v.intro.at !== intros.length) intros.push(s.game); expect(v.last).toBe(intros.length === 5); }
+        if (s.phase === "stage") { go("a", { t: "tovote" }); continue; }
+        if (s.phase === "vote") { (owners[s.round.game] ??= []).push(s.round.owner); go("a", { t: "reveal", now }); continue; }
+        if (s.phase === "battle" && s.battle?.won === null) { go("a", { t: "skip" }); continue; }
+        if (!v.left && !v.then && s.phase !== "intro") break;
+        expect(go("a", { t: "next", now, rnd, hits: H }).ok).toBe(true);
+      }
+      expect(intros).toEqual(["canciones", "anecdotas", "apuesta", "odios", "batalla"]);
+      for (const g of ["canciones", "apuesta"]) expect(new Set(owners[g]).size).toBe(n);
+      expect(new Set([...owners.anecdotas, ...owners.odios]).size).toBe(n);
+      expect(owners.anecdotas.length).toBe(n < 8 ? n : Math.ceil(n / 2));
+      expect(s.count.batalla).toBe(12);
+      expect(go("a", { t: "next", now }).ok).toBe(false);
+      expect(go("a", { t: "end" }).ok).toBe(true);
+    }
   });
 });
 

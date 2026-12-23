@@ -88,7 +88,7 @@ textarea{font:400 18px/1.45 Outfit,system-ui,sans-serif}blockquote{margin:0;back
 .games{display:grid;gap:10px}.games button{display:grid;justify-content:start;gap:4px;text-align:left;justify-items:start;padding:14px 16px;border:3px solid transparent}.games b{font:400 21px/1.15 Shrikhand,Georgia,serif}.games span{font-weight:400;font-size:15px}.games .on{background:var(--gold);border-color:var(--cream)}
 .steps{display:grid;gap:7px;width:100%}.steps p{font-weight:600;font-size:16px;color:#f3c9c4}.steps div{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}.steps i{height:8px;border-radius:4px;background:var(--deep)}.steps i.on{background:var(--gold)}
 .loss{color:#ff9d8f;font-weight:800}.chips{background:var(--ink);color:var(--gold);border-radius:12px;padding:7px 12px;font-weight:800}
-.bets{display:grid;grid-template-columns:1fr repeat(3,64px);gap:8px;align-items:center;font-weight:600}.bets button{border-radius:50%;width:60px;height:60px;padding:0;font:400 26px Shrikhand,Georgia,serif;border:4px dashed #f3c9c4}.bets .on{border-color:var(--ink)}
+.bets{display:grid;grid-template-columns:1fr repeat(3,72px);gap:8px;align-items:center;font-weight:600}.bets button{border-radius:50%;width:72px;height:72px;padding:0;flex-direction:column;gap:0;line-height:1.1}.bets b{font:400 24px/1 Shrikhand,Georgia,serif}.bets small{font-size:13px;font-weight:600}.bets button{border:4px dashed #f3c9c4}.bets .on{border-color:var(--ink)}
 .crowd{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.crowd button{flex-direction:column;gap:6px;padding:10px 4px;font-size:16px;overflow-wrap:anywhere}.crowd .pic{width:68px}.many{grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.many .pic{width:56px;font-size:24px}.many button{font-size:14px;padding:8px 2px}
 .phone.full>button.buzz{font:400 40px/1.1 Shrikhand,Georgia,serif}
 .phone:has(.crowd){gap:14px;padding-top:16px}.phone:has(.crowd) h1{font-size:31px}
@@ -98,6 +98,7 @@ textarea{font:400 18px/1.45 Outfit,system-ui,sans-serif}blockquote{margin:0;back
 .crowned{justify-items:center;text-align:center;display:grid}.crowned .row{justify-content:center}
 .prize .row>b{font:400 23px/1.1 Shrikhand,Georgia,serif;color:var(--gold)}.prize .row{flex-wrap:nowrap}
 .confetti{position:fixed;inset:0;overflow:hidden;pointer-events:none}.confetti i{position:absolute;top:-4%;width:.6em;height:1em;background:var(--gold);animation:drop 6s linear infinite}.confetti i:nth-child(3n){background:var(--cream)}.confetti i:nth-child(4n){background:#ff7a59;border-radius:50%}@keyframes drop{to{translate:3vw 112vh;rotate:680deg}}
+.how li{align-content:center;min-height:32px}.pay{margin:0;display:grid;gap:8px}.pay div{display:flex;gap:14px;justify-content:space-between;align-items:baseline}.pay dt{line-height:1.3}.pay dd{margin:0;font-weight:800;color:var(--gold);white-space:nowrap;font-size:1.15em}.games small{font-weight:600;opacity:.85}
 /* bienvenida */
 .hello{justify-items:center;text-align:center;overflow:hidden;gap:min(24px,2.6vh)!important}.phone.hello h1{font-size:clamp(33px,min(11.5vw,6.3vh),54px)}.hello .lead{line-height:1.35}.hello .deck{width:min(92%,31vh*1.36,360px);height:auto;filter:drop-shadow(0 16px 0 #7d0a1e)}
 .hello .disk{transform-origin:132px 120px;animation:t 4s linear infinite}.hello .arm{transform-origin:268px 60px;animation:arm 5s ease-in-out infinite alternate}@keyframes arm{from{rotate:-1.5deg}to{rotate:3deg}}
@@ -127,6 +128,7 @@ textarea{font:400 18px/1.45 Outfit,system-ui,sans-serif}blockquote{margin:0;back
 .tv .squads .card{justify-items:center;text-align:center;align-content:start}.tv .squads .names{justify-content:center}.tv .caps .pic.l{width:8em}.tv .caps span.pic.l{width:2.35em}.tv .caps .big{font-size:3.4em;color:var(--gold)}.tv .caps .hot{outline:.35em solid var(--gold)}.tv .caps .off{opacity:.4}
 /* tele: todo cabe siempre en la pantalla; --f lo ajusta client.js */
 .tv{max-width:none;width:100%;height:100vh;height:100dvh;overflow:hidden;padding:2.2em 3em;font-size:var(--f,22px);grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:3em;align-items:center}
+.tv .how{gap:.7em;font-size:1.15em}.tv .how li{padding-left:2.3em;min-height:1.6em}.tv .how li::before{width:1.6em;height:1.6em;font-size:1em}.tv .pay{gap:.35em}
 .tv h1{font-size:3.7em}.tv h2{font-size:1.7em}.tv h3{font-size:1.35em}
 .tv section{display:grid;gap:1.05em;align-content:center}.tv .card{padding:1.3em;gap:.8em;border-radius:1.2em}
 .tv .wide{grid-column:1/-1;justify-items:center;text-align:center;gap:1.2em}.tv .wide>.pts{background:var(--ink);border-radius:.8em;padding:.6em 1.1em}

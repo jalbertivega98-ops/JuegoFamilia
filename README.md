@@ -2,19 +2,21 @@
 
 Juego para fiestas familiares. Cada persona entra con un QR, se hace un selfie,
 elige dos canciones y escribe algo curioso que le pasó y algo que odia a muerte.
-Nadie sabe para qué es. Quien organiza elige a qué se juega:
+Nadie sabe para qué es. La noche son cinco juegos seguidos, cada uno presentado en
+la tele, con un solo marcador. Quien gana no se sabe hasta el final.
 
-- **¿Quién la ha elegido?** Suena una canción y todos tocan una cara. Cobra más
-  quien acierta antes, y la siguiente sale sola.
-- **Me la juego.** Lo mismo, apostando 1, 2 o 3 fichas.
-- **¿A quién le pasó?** y **¿Quién lo odia a muerte?** Tres personas defienden el
-  texto como suyo y el resto vota.
-- **Un poco de todo.** Alterna los anteriores.
-- **Páralo y canta.** Tres equipos al azar con portavoz. Suena un éxito desde los 60
-  hasta hoy; el primer portavoz que pulsa se lo queda, la canción se corta a media
-  frase y él la sigue. Suena cómo era y quien organiza decide. Bien, +2; mal, −1.
+| Juego | Rondas (n personas) | Puntos |
+| --- | --- | --- |
+| ¿Quién la ha elegido? | n | +3, +2 o +1 por rapidez; +2 si es tuya y no te pillan |
+| ¿A quién le pasó? | n/2 (n si sois menos de 8) | +2 acertar; +3 el más votado |
+| Me la juego | n | +1/0, +2/−1 o +3/−2; +2 si es tuya y no te pillan |
+| ¿Quién lo odia a muerte? | n/2 (n si sois menos de 8) | +2 acertar; +3 el más votado |
+| Páralo y canta | 12 canciones | +3 o −1 a cada miembro del equipo |
 
-Todos empiezan con 10 fichas. La música la pone la pantalla grande con trozos de
+En «Páralo y canta», el primer portavoz que pulsa se queda la canción, que se corta a
+media frase y él la sigue. Suena cómo era y quien organiza decide.
+
+Todos empiezan con 10 puntos. La música la pone la pantalla grande con trozos de
 30 segundos del catálogo de iTunes.
 
 ## Pantallas
