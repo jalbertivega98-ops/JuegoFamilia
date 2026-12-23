@@ -14,7 +14,7 @@ const link = (m) => {
   return u.href + (m ? (u.search ? "&" : "?") + m : "");
 };
 
-const VER = 15;
+const VER = 16;
 // Al rellenar no se explica para qué es nada: forma parte de la gracia.
 const KINDS = {
   verdad: { t: "Una canción muy tuya", d: "La que te define o te trae un buen recuerdo." },
@@ -26,7 +26,7 @@ const GAMES = {
   anecdotas: { t: "¿A quién le pasó?", d: "Sale algo curioso y tres personas lo cuentan como suyo." },
   odios: { t: "¿Quién lo odia a muerte?", d: "Sale algo odiado y tres personas defienden por qué no lo soportan." },
   mezcla: { t: "Un poco de todo", d: "La app va alternando los de arriba hasta que se acabe todo." },
-  batalla: { t: "Páralo y canta", d: "Tres equipos al azar con su portavoz. Suena un éxito, el primero que lo para canta la frase siguiente. Bien, +2. Mal, −1." },
+  batalla: { t: "Páralo y canta", d: "Tres equipos al azar con su portavoz. Suena un éxito, el primero que lo para termina la frase, y los demás votan si era así. Bien, +2. Mal, −1." },
 };
 // Lo que escribe cada uno: cómo se pide y cómo se juega.
 const TEXTS = {
@@ -283,10 +283,15 @@ function movil() {
     if (!b) return `<p>Tu equipo</p><h1>${team}</h1>${boss ? `<p class="note">Eres el portavoz: solo tú puedes parar la canción por tu equipo.</p>` : cap ? `<p>Vuestro portavoz es <b class="pts">${esc(nameOf(cap))}</b>.</p>` : ""}<div class="faces">${v.players.filter((p) => p.team === i).map((p) => `<div>${pic(p.k, "m")}<b>${esc(p.name)}</b></div>`).join("")}</div>`;
     if (b.won !== null) return `<h1>${wonText()}</h1>${songCard(b.song)}${board}`;
     if (b.buzz === null) return boss
-      ? `<h1>¿Os la sabéis?</h1><p>Párala y canta la frase siguiente. Bien, +2. Mal, −1.</p><button class="buzz" data-a="buzz">¡Páralo!</button>`
+      ? `<h1>¿Os la sabéis?</h1><p>Si pulsas, la canción se cortará a media frase y tendrás que seguirla. Bien, +2. Mal, −1.</p><button class="buzz" data-a="buzz">¡Páralo!</button>`
       : `<h1>¿Os la sabéis?</h1><p>Si te la sabes, díselo a ${esc(nameOf(cap))}, que es quien puede pararla.</p>${pic(cap, "l")}`;
-    if (b.buzz !== i) return `<h1>La ha parado ${esc(nameOf(captain(b.buzz)))}</h1><p>${b.check ? "Escuchad cómo sigue." : `Le toca cantar a ${TEAMS[b.buzz]}.`}</p>${pic(captain(b.buzz), "l")}`;
-    return `<h1>${boss ? "¡Canta la frase siguiente!" : "¡Os toca!"}</h1><p>${b.check ? "A ver cómo sigue…" : boss ? "Decide tú la respuesta. Tu equipo puede ayudarte." : `Ayuda a ${esc(nameOf(cap))}: la respuesta la da el portavoz.`}</p>`;
+    const singer = captain(b.buzz), ours = b.buzz === i;
+    if (b.step === "claimed") return `<h1>${ours ? "¡Es vuestra!" : `La ha parado ${esc(nameOf(singer))}`}</h1><p>${singer === me.k ? "Atento: se corta en nada y sigues tú." : "Se va a cortar en cualquier momento."}</p>${pic(singer, "l")}`;
+    if (b.step === "sing") return singer === me.k
+      ? `<h1>¡Sigue cantando!</h1><p>Tu equipo puede ayudarte, pero la respuesta es la tuya.</p><button class="buzz" data-a="sung">¡Ya está!</button>`
+      : `<h1>${ours ? "¡Os toca!" : `Canta ${esc(nameOf(singer))}`}</h1><p>${ours ? `Ayuda a ${esc(nameOf(singer))}: la respuesta la da el portavoz.` : "Escucha bien: ahora votas si era así."}</p>${pic(singer, "l")}`;
+    if (!b.judge) return `<h1>Os están juzgando</h1><p>Escuchad cómo seguía. Votan los otros equipos.</p>${pic(singer, "l")}`;
+    return `<h1>¿Era así?</h1><p>Escucha cómo sigue y vota lo que ha cantado ${esc(nameOf(singer))}.</p><div class="verdict"><button class="${b.mine === true ? "on" : ""}" data-a="jury" data-k="1" aria-pressed="${b.mine === true}">Bien</button><button class="${b.mine === false ? "on" : ""}" data-a="jury" data-k="" aria-pressed="${b.mine === false}">Mal</button></div>`;
   }
   if (v.phase === "end") {
     const e = v.end, won = e.winners.includes(me.k), low = losers(), d = e.dance;
@@ -323,8 +328,10 @@ function control() {
     if (!b) return { cue: "", title: "Equipos hechos", text: "En la tele salen los equipos y sus portavoces.", main: go("next", "Empezar"), more: `<button class="sm" data-a="teams" data-k="${v.teams.length}">Otros equipos</button>${out}` };
     if (b.won !== null) return { cue: "", title: wonText(), text: "", main: go("next", "Siguiente canción"), more: out };
     if (b.buzz === null) return { cue: "", title: "Está sonando", text: "Un portavoz tiene que pararla. Si nadie lo hace, no pasa nada.", main: "", more: `<button class="sm" data-a="replay">Desde el principio</button>${sure("skip", "", "Saltar canción")}` };
-    return { cue: "", title: `Canta ${esc(nameOf(captain(b.buzz)))}`, text: b.check ? "¿Era así?" : "Cuando lo diga, que siga la canción para comprobarlo.",
-      main: `${b.check ? "" : go("check", "Que siga la canción")}<div class="grid"><button class="${b.check ? "go" : ""}" data-a="judge" data-k="1">Bien, +2</button><button data-a="judge" data-k="">Mal, −1</button></div>`, more: "" };
+    const singer = esc(nameOf(captain(b.buzz))), force = sure("yes", "", "Darla por buena") + sure("no", "", "Darla por mala");
+    if (b.step === "claimed") return { cue: "", title: `La ha parado ${singer}`, text: "La canción se corta sola a media frase.", main: "", more: "" };
+    if (b.step === "sing") return { cue: "", title: `Canta ${singer}`, text: "Cuando acabe, sonará cómo seguía. Va solo.", main: go("sung", "Ya ha cantado"), more: "" };
+    return { cue: "", title: "¿Era así?", text: `Han votado ${b.jury} de ${b.jurors} de los otros equipos. Se cierra solo.`, main: "", more: force };
   }
   if (v.phase === "stage") return { cue, title: "Están hablando", text: "Cuando los tres hayan contado su historia, abre la votación.", main: go("tovote", "Ya han hablado: a votar"), more: `${isTale() ? "" : `<button class="sm" data-a="replay">Repetir la música</button>`}${sure("skip", "", "Saltar ronda")}` };
   if (v.phase === "vote") {
@@ -442,8 +449,10 @@ function tele() {
     const who = b.buzz !== null ? esc(nameOf(captain(b.buzz))) : "";
     const head = b.won !== null ? `<h1>${wonText()}</h1>${songCard(b.song)}`
       : b.buzz === null ? `<p class="when">${ERAS[b.era] || ""}</p><h1>¿Os la sabéis?</h1><div class="wave" aria-hidden="true">${"<i></i>".repeat(24)}</div>${clock(31)}`
-      : `<p class="when">La ha parado ${who}</p><h1>${b.check ? "¿Era así?" : "¡Canta la frase siguiente!"}</h1>`;
-    return `<section class="wide">${head}<div class="squads caps">${v.teams.map((t, i) => `<div class="card ${b.buzz === null ? "" : b.buzz === i ? "hot" : "off"}">${pic(t.cap, "l")}<div><h2>${esc(nameOf(t.cap))}</h2><p class="pts">${TEAMS[i]}</p></div><b class="big">${String(t.score).replace("-", "−")}</b></div>`).join("")}</div>${b.won === null && b.buzz === null ? `<p>El portavoz que la pare canta la frase siguiente. Bien, +2. Mal, −1.</p>` : ""}</section>`;
+      : b.step === "claimed" ? `<p class="when">La ha parado ${who}</p><h1>¡Es para ${TEAMS[b.buzz]}!</h1><div class="wave" aria-hidden="true">${"<i></i>".repeat(24)}</div><p>Se va a cortar en cualquier momento…</p>`
+      : b.step === "sing" ? `<p class="when">${TEAMS[b.buzz]}</p><h1>¡Sigue cantando, ${who}!</h1>${clock(12)}`
+      : `<p class="when">Así seguía la canción</p><h1>¿Lo ha dicho bien?</h1>${clock(25)}<p>Votad en el móvil los otros equipos: ${b.jury} de ${b.jurors}</p>`;
+    return `<section class="wide">${head}<div class="squads caps">${v.teams.map((t, i) => `<div class="card ${b.buzz === null ? "" : b.buzz === i ? "hot" : "off"}">${pic(t.cap, "l")}<div><h2>${esc(nameOf(t.cap))}</h2><p class="pts">${TEAMS[i]}</p></div><b class="big">${String(t.score).replace("-", "−")}</b></div>`).join("")}</div>${b.won === null && b.buzz === null ? `<p>Si un portavoz la para, se corta a media frase y la sigue él. Bien, +2. Mal, −1.</p>` : ""}</section>`;
   }
   if (v.phase === "end") {
     const s = sorted(), e = v.end, low = losers(), d = e.dance;
@@ -459,15 +468,18 @@ function tele() {
 // La tele pone la música: la canción al salir los tres y al descubrir de quién
 // era, y música de fondo todo el resto del rato.
 const audio = new Audio();
-let nowKey = "", fade, cdt, counting = false;
-/** Qué tiene que sonar ahora: { key, srcs, start, ramp, hold, resume } o null si solo va el fondo. */
+let nowKey = "", fade, cdt, cutter, counting = false;
+/** Qué tiene que sonar ahora: { key, srcs, start, ramp, cutting, hold, resume, back } o null si solo va el fondo. */
 function cueNow() {
   const r = v.round, b = v.battle, n = v.rounds;
   if (v.phase === "battle") {
     if (!b) return null;
-    // Al pararla se queda donde estaba, y sigue desde ahí para comprobar la frase.
-    if (b.buzz !== null && b.won === null && !b.check) return { key: `${n}-parada`, srcs: [b.preview], hold: true };
-    if (b.buzz !== null) return { key: `${n}-sigue${b.won === null ? "" : b.good ? "-bien" : "-mal"}`, srcs: [b.preview], resume: true, end: b.won !== null && b.good, sad: b.won !== null && !b.good };
+    // Al pulsar no se corta en seco: sigue hasta mitad de una frase. Luego suena
+    // desde un poco antes del corte, para oír la frase entera.
+    if (b.won === null && b.step === "claimed") return { key: `${n}-corte`, srcs: [b.preview], cutting: true };
+    if (b.won === null && b.step === "sing") return { key: `${n}-canta`, srcs: [b.preview], hold: true };
+    if (b.won === null && b.step === "vote") return { key: `${n}-sigue`, srcs: [b.preview], resume: true, back: 2.5 };
+    if (b.buzz !== null) return { key: `${n}-${b.good ? "bien" : "mal"}`, srcs: [b.preview], resume: true, end: b.good, sad: !b.good };
     if (b.won !== null) return { key: `${n}-nadie`, srcs: [] };
     return { key: `${n}-${b.play}`, srcs: [b.preview], start: b.play === 1, ramp: 400 };
   }
@@ -490,8 +502,11 @@ function music() {
     const song = c?.srcs[0];
     if (c?.sad && ac) [58, 53, 46].forEach((m, i) => note(ac.destination, hz(m), ac.currentTime + 0.1 + i * 0.22, 0.4, "sawtooth", 0.09));
     if (c?.end) fanfare();
+    clearInterval(cutter);
+    if (c?.cutting) { cutAtPhrase(song); return ambient(); }
     if (c?.hold) { audio.pause(); return ambient(); }
     if (c?.resume && audio.src === song) {
+      if (c.back) seek(audio.currentTime - c.back);
       audio.volume = 1;
       if (audio.paused && !audio.ended) audio.play().catch(() => {});
       return ambient();
@@ -507,6 +522,20 @@ function music() {
     else if (song) play();
   }
   ambient();
+}
+/** Salta a un punto, si el navegador ya puede: si no, saltar llevaría la canción al principio. */
+const seek = (to) => { const s = audio.seekable; if (s.length && s.end(s.length - 1) > to) audio.currentTime = Math.max(0, to); };
+/** Deja sonar hasta el siguiente punto de corte y avisa. Sin puntos por delante, vuelve al último. */
+function cutAtPhrase(src) {
+  const n = v.rounds, cuts = v.battle.cuts, done = () => { clearInterval(cutter); audio.pause(); act({ t: "stopped", n }); };
+  if (audio.src !== src || audio.ended) return done();
+  audio.volume = 1;
+  const now = audio.currentTime;
+  let at = cuts.find((x) => x >= now + 1.2);
+  if (at === undefined && cuts.length) { at = cuts.at(-1); seek(at - 6); }
+  if (at === undefined) at = Math.min(now + 3, 26);
+  audio.play().catch(() => {});
+  cutter = setInterval(() => { if (audio.currentTime >= at || audio.ended) done(); }, 25);
 }
 function countdown(key, done) {
   const el = $("count");
@@ -696,7 +725,8 @@ document.addEventListener("click", async (e) => {
   } else if (["kick", "claim", "cap"].includes(a)) act({ t: a, k });
   else if (a === "buzz") { navigator.vibrate?.(80); act({ t: a }); }
   else if (a === "game") act({ t: a, game: k });
-  else if (a === "judge") act({ t: a, good: k === "1" });
+  else if (a === "jury") act({ t: a, good: k === "1" });
+  else if (a === "yes" || a === "no") act({ t: "judge", good: a === "yes" });
   else if (a === "teams") { act({ t: a, n: +k }); top();
   } else { act({ t: a }); if (["next", "tovote", "end"].includes(a)) top(); }
 });
