@@ -14,7 +14,7 @@ const link = (m) => {
   return u.href + (m ? (u.search ? "&" : "?") + m : "");
 };
 
-const VER = 18;
+const VER = 19;
 // Al rellenar no se explica para qué es nada: forma parte de la gracia.
 const KINDS = {
   verdad: { t: "Una canción muy tuya", d: "La que te define o te trae un buen recuerdo." },

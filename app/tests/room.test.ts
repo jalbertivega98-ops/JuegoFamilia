@@ -356,9 +356,7 @@ describe("la noche entera", () => {
         expect(go("a", { t: "next", now, rnd, hits: H }).ok).toBe(true);
       }
       expect(intros).toEqual(["canciones", "anecdotas", "apuesta", "odios", "batalla"]);
-      for (const g of ["canciones", "apuesta"]) expect(new Set(owners[g]).size).toBe(n);
-      expect(new Set([...owners.anecdotas, ...owners.odios]).size).toBe(n);
-      expect(owners.anecdotas.length).toBe(n < 8 ? n : Math.ceil(n / 2));
+      for (const g of ["canciones", "anecdotas", "apuesta", "odios"]) expect([owners[g].length, new Set(owners[g]).size]).toEqual([n, n]);
       expect(s.count.batalla).toBe(12);
       expect(go("a", { t: "next", now }).ok).toBe(false);
       expect(go("a", { t: "end" }).ok).toBe(true);

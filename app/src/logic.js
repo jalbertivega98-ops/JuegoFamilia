@@ -40,7 +40,7 @@ const HITS = 12;
 /** Juegos de texto: dónde está lo que escribió cada uno, si ya ha salido y su mínimo. */
 export const TEXTS = { anecdotas: { field: "story", used: "told", min: 20 }, odios: { field: "hate", used: "hated", min: 6 } };
 /** Cambia con cada versión de las pantallas: las que se queden viejas se recargan. */
-export const VER = 18;
+export const VER = 19;
 /** Textos: acertar, y ser quien más votos saca. */
 const HIT = 2;
 const WIN = 3;
@@ -99,11 +99,8 @@ const usedUp = (s) => (TEXTS[s.round.game]
   ? !!(s.players.find((p) => p.k === s.round.owner) || {})[TEXTS[s.round.game].used]
   : !!(s.songs.find((x) => x.id === s.round.song) || {}).played);
 
-/** Rondas que tocan. En los textos sale uno de cada persona entre los dos juegos, salvo que seáis pocos. */
-function quota(s, g) {
-  const n = s.players.filter((p) => ready(s, p)).length;
-  return g === "batalla" ? HITS : TEXTS[g] && n >= 8 ? Math.ceil(n / 2) : n;
-}
+/** Rondas que tocan: una por persona, para que salga lo de todos, y las canciones de la batalla. */
+const quota = (s, g) => (g === "batalla" ? HITS : s.players.filter((p) => ready(s, p)).length);
 /** Rondas que le quedan a un juego, sin contar la que está en marcha. */
 function leftIn(s, g) {
   const more = quota(s, g) - (s.count[g] || 0);
