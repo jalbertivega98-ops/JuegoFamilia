@@ -14,6 +14,8 @@ Cada móvil le dice en secreto a su dueño qué le toca; la tele no lo enseña.
 
 Los demás votan en el móvil. Acertar son 2 puntos; engañar o convencer, 1 por
 persona, hasta 3. Quien organiza juega como los demás y avanza con un botón.
+El segundo juego usa la anécdota que escribe cada uno: tres personas la cuentan
+como suya. Quien saca más votos gana 2 puntos si es suya y 3 si ha colado.
 Aparte hay una batalla de generaciones por equipos, con pulsador.
 
 ## Pantallas
