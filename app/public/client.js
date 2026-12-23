@@ -138,21 +138,15 @@ const buzzer = () => P(v.battle?.buzz);
 const wonText = () => (v.battle.won < 0 ? "Nadie se lo lleva" : `¡Punto para ${TEAMS[v.battle.won]}!`);
 const missing = () => v.players.filter((p) => !p.ready);
 
-/** Las tres personas que salen, con lo que dice cada una. */
-const trio = (size) => `<div class="trio">${v.round.cands.map((k) => {
-  const yes = v.round.claim.includes(k);
-  return `<div>${pic(k, size)}<h3>${esc(nameOf(k))}</h3><span class="say ${yes ? "yes" : ""}">${yes ? "«Es mía»" : "«No es mía»"}</span></div>`;
-}).join("")}</div>`;
-const question = () => (v.round.fmt === "tres" ? "¿Quién dice la verdad?" : "¿De quién es de verdad?");
-const rule = () => {
-  const r = v.round;
-  if (r.fmt === "tres") return "Los tres dicen que es suya. Solo uno dice la verdad.";
-  const no = r.cands.filter((k) => !r.claim.includes(k));
-  return `${esc(nameOf(r.claim[0]))} dice que es suya. ${esc(names(no))} dicen que no. Alguien miente.`;
-};
+/** Las tres personas que salen. Lo que dice cada una no se enseña: lo cuentan ellas. */
+const trio = (size) => `<div class="trio">${v.round.cands.map((k) => `<div>${pic(k, size)}<h3>${esc(nameOf(k))}</h3></div>`).join("")}</div>`;
+const question = "¿De quién es esta canción?";
+const rule = "Es de uno de los tres. Alguno puede mentir para quedársela, o para esconderse.";
 function story() {
-  const { claim, reveal: x } = v.round;
-  return claim.includes(x.by) ? "Decía la verdad." : `Estaba disimulando, y ${esc(nameOf(claim[0]))} se lo inventaba.`;
+  const { reveal: x, cands } = v.round;
+  const liars = cands.filter((k) => k !== x.by && x.claim.includes(k));
+  if (!x.claim.includes(x.by)) return `Estaba disimulando, y ${esc(names(liars))} se lo inventaba.`;
+  return liars.length ? `Decía la verdad. ${esc(names(liars))} mentían.` : "Decía la verdad.";
 }
 const revealBox = () => {
   const x = v.round.reveal;
@@ -200,10 +194,10 @@ function movil() {
       const [t, d] = owner
         ? claim ? ["Es tuya: defiéndela", "Di que es tuya y cuenta por qué. Ganas un punto por cada persona que te crea."] : ["Es tuya: ¡niégalo!", "Haz ver que no es tuya. Ganas un punto por cada persona que falle."]
         : claim ? ["Te toca mentir", "No es tuya, pero di que sí. Invéntate por qué. Ganas un punto por cada persona que te crea."] : ["No es tuya", "Di la verdad: no es tuya. Pero ponte nervioso: ganas un punto por cada persona que te vote."];
-      return `<h1>${t}</h1><p class="note">${d}</p>${songCard(r.role.song)}<p>${v.phase === "vote" ? "Los demás están votando. Aguanta la cara hasta el final." : `Hablad por turnos: ${esc(names(r.cands))}.`}</p><p class="muted">Que nadie te vea la pantalla. Ganáis hasta 3 puntos.</p>`;
+      return `<h1>${t}</h1><p class="note">${d}</p>${songCard(r.role.song)}<p>${v.phase === "vote" ? "Los demás están votando. Aguanta la cara hasta el final." : `Cuando acabe la canción, hablad por turnos: ${esc(names(r.cands))}.`}</p><p class="muted">Que nadie te vea la pantalla. Ganáis hasta 3 puntos.</p>`;
     }
-    if (v.phase === "stage") return `<h1>Escucha y fíjate bien</h1><p>${rule()}</p>${trio("m")}<p class="muted">Hazles preguntas. Enseguida te toca votar.</p>`;
-    return `<h1>${question()}</h1><p>${rule()}</p><div class="picks">${r.cands.map((k) => `<button data-a="vote" data-k="${k}" class="${r.mine === k ? "on" : ""}" aria-pressed="${r.mine === k}">${pic(k, "m")}${esc(nameOf(k))}</button>`).join("")}</div>
+    if (v.phase === "stage") return `<h1>Escucha y fíjate bien</h1><p>${rule}</p>${trio("m")}<p class="muted">Que cada uno diga si es suya o no. Hazles preguntas: enseguida votas.</p>`;
+    return `<h1>${question}</h1><p>Vota a quien creas que la eligió, diga lo que diga.</p><div class="picks">${r.cands.map((k) => `<button data-a="vote" data-k="${k}" class="${r.mine === k ? "on" : ""}" aria-pressed="${r.mine === k}">${pic(k, "m")}${esc(nameOf(k))}</button>`).join("")}</div>
       <p class="muted">${r.mine ? "Votado. Puedes cambiarlo hasta que voten todos." : "Acertar son 2 puntos."}</p>`;
   }
   if (v.phase === "reveal") {
@@ -343,8 +337,8 @@ function qr() {
 const flow = (n) => `<p class="flow">${["Escuchar y hablar", "Votar", "Descubrir"].map((t, i) => `<span class="${i === n ? "on" : ""}">${t}</span>`).join("")}</p>`;
 function tele() {
   const r = v.round;
-  if (v.phase === "stage") return `<section class="wide">${flow(0)}<h1>${question()}</h1><p>${rule()}</p>${trio("l")}<p class="pts">Escuchad la canción. Después hablan por turnos ${esc(names(r.cands))}, y los demás preguntáis.</p></section>`;
-  if (v.phase === "vote") return `<section class="wide">${flow(1)}<h1>¡A votar en el móvil!</h1><p>${rule()}</p>${trio("l")}<div class="names">${r.voters.map((k) => `<span class="${P(k).voted ? "on" : ""}">${pic(k, "s")}${esc(nameOf(k))}</span>`).join("")}</div></section>`;
+  if (v.phase === "stage") return `<section class="wide">${flow(0)}<h1>${question}</h1><p>${rule}</p>${trio("l")}<p class="pts">Escuchad la canción. Después, por turnos, cada uno dice si es suya o no, y los demás preguntáis.</p></section>`;
+  if (v.phase === "vote") return `<section class="wide">${flow(1)}<h1>¡A votar en el móvil!</h1><p>¿Quién la eligió de verdad?</p>${trio("l")}<div class="names">${r.voters.map((k) => `<span class="${P(k).voted ? "on" : ""}">${pic(k, "s")}${esc(nameOf(k))}</span>`).join("")}</div></section>`;
   if (v.phase === "reveal") return `<section>${flow(2)}${revealBox()}</section><section><div class="card"><h2>Clasificación</h2>${rank(14)}</div>${v.left ? "" : `<p class="pts">Era la última canción.</p>`}</section>`;
   if (v.phase === "battle") {
     const b = v.battle, w = buzzer(), board = `<section><div class="card"><h2>Marcador</h2>${teamBoard()}</div></section>`;
@@ -375,8 +369,33 @@ function music() {
     fade = setInterval(() => { if (audio.volume > 0.08) audio.volume -= 0.08; else { audio.pause(); clearInterval(fade); } }, 60);
     return;
   }
-  audio.volume = 1;
+  audio.volume = 0;
   audio.src = r.preview;
+  audio.load();
+  // Al salir los tres: 3, 2, 1 y la canción entra poco a poco.
+  if (v.phase === "stage" && r.play === 1) countdown(() => key === nowKey && enter(4500));
+  else enter(1200);
+}
+let cdt;
+function countdown(done) {
+  const el = $("count");
+  let n = 3;
+  clearInterval(cdt);
+  const step = () => {
+    if (!n || v.phase !== "stage") { clearInterval(cdt); el.hidden = true; if (n === 0) done(); return; }
+    el.hidden = false;
+    el.innerHTML = `<b>${n}</b>`;
+    if (ac) note(n === 1 ? 880 : 587, ac.currentTime + 0.02, 0.35, "triangle", 0.3);
+    n--;
+  };
+  step();
+  cdt = setInterval(step, 1000);
+}
+function enter(ms) {
+  const t0 = performance.now();
+  clearInterval(fade);
+  // Curva suave: el oído nota más los cambios a volumen bajo.
+  fade = setInterval(() => { const x = Math.min(1, (performance.now() - t0) / ms); audio.volume = x * x; if (x === 1) clearInterval(fade); }, 50);
   audio.play().catch((e) => {
     if (e.name === "NotAllowedError") { ui.sound = false; paint(); }
     else if (e.name !== "AbortError") toast("Esta canción no se ha podido cargar. Prueba «Repetir la música»");

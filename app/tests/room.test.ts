@@ -129,10 +129,8 @@ describe("la cancion secreta", () => {
       const title = roles[owner].role.song.title;
       expect(title.slice(2)).toBe(owner);
       seen.add(title);
-      fmts.add(r.fmt + title[0]);
       // La oculta siempre la niega su dueño y la verdadera siempre la defiende.
       expect(roles[owner].role.claim).toBe(title[0] === "V");
-      expect(r.claim.length).toBe(r.fmt === "tres" ? 3 : 1);
       const crowd = ids.filter((id) => !stage.includes(id));
       for (const id of crowd) expect(roles[id].role).toBeNull();
       act(c.ana, { t: "tovote" });
@@ -143,15 +141,20 @@ describe("la cancion secreta", () => {
       await last(c[crowd[0]!], (x) => x.round.votes === 1, "one vote");
       const all = JSON.stringify(c[crowd[0]!].frames.slice(0, before).filter((f: any) => f?.view?.rounds === i + 1 && f.view.phase !== "reveal").map((f: any) => f.view.round));
       expect(all).not.toContain(title);
+      // Ni quién va a decir "es mía": eso lo cuentan ellos.
+      expect(all).not.toMatch(/claim|fmt/);
       act(c[crowd[1]!], { t: "vote", who: r.cands.find((x: string) => x !== k[owner]) });
       const end = await last(c.ana, (x) => x.phase === "reveal", "auto reveal");
       expect(end.round.reveal.by).toBe(k[owner]);
+      const says = end.round.reveal.claim.length;
+      expect([1, 3]).toContain(says);
+      fmts.add(says + title[0]);
       expect(end.round.reveal.gains[k[crowd[0]!]]).toBe(2);
       expect(end.round.reveal.gains[k[crowd[1]!]]).toBeUndefined();
       expect(end.round.reveal.gains[k[owner]]).toBe(1);
     }
     expect(seen.size).toBe(10);
-    expect(fmts.has("tresO")).toBe(false);
+    expect(fmts.has("3O")).toBe(false);
     c.ana.frames.length = 0;
     act(c.ana, { t: "next" });
     expect((await c.ana.error()).error).toMatch(/No quedan/);

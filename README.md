@@ -10,6 +10,8 @@ saca a tres personas:
 - **Tres dicen que es suya.** Solo una dice la verdad.
 - **Una dice que es suya y dos que no.** Puede que mienta y el dueño esté disimulando.
 
+Cada móvil le dice en secreto a su dueño qué le toca; la tele no lo enseña.
+
 Los demás votan en el móvil. Acertar son 2 puntos; engañar o convencer, 1 por
 persona, hasta 3. Quien organiza juega como los demás y avanza con un botón.
 Aparte hay una batalla de generaciones por equipos, con pulsador.

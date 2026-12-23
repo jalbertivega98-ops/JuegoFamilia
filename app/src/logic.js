@@ -393,7 +393,8 @@ export function viewFor(prev, pid) {
     })),
     round: r && song
       ? {
-          fmt: r.fmt, cands: r.cands, claim: r.claim, play: r.play,
+          // Qué dirá cada uno (`claim`, `fmt`) no sale hasta el final: se enteran cuando hablan.
+          cands: r.cands, play: r.play,
           preview: song.preview,
           voters: voters(s).map((p) => p.k),
           votes: r.votes.length,
@@ -401,7 +402,7 @@ export function viewFor(prev, pid) {
           role: onStage ? { owner: song.by === me.k, claim: r.claim.includes(me.k), song: card(song) } : null,
           cue: isHost && (s.music === "dj" || !song.preview) ? card(song) : null,
           reveal: open
-            ? { by: song.by, song: card(song), gains: r.gains, right: r.votes.filter((v) => v.who === song.by).map((v) => v.k) }
+            ? { by: song.by, claim: r.claim, song: card(song), gains: r.gains, right: r.votes.filter((v) => v.who === song.by).map((v) => v.k) }
             : null,
         }
       : null,
