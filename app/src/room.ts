@@ -34,6 +34,7 @@
 import { DurableObject } from "cloudflare:workers";
 
 import type { Env } from "./env";
+import { YEARS } from "./years.js";
 import { HITS } from "./hits.js";
 import * as logic from "./logic.js";
 import { parseClientMessage } from "./protocol";
@@ -130,7 +131,7 @@ function draw() {
   const es = rnd[199]! < 0.75, pool = HITS.filter((h) => h.es === es);
   const [era] = mix([...new Set(pool.map((h) => h.era))]);
   // Primero los de esa época; detrás, el resto, por si ya han sonado todos.
-  return { rnd, hits: [...mix(pool.filter((h) => h.era === era)), ...mix(pool)] };
+  return { rnd, years: YEARS, hits: [...mix(pool.filter((h) => h.era === era)), ...mix(pool)] };
 }
 
 export class Room extends DurableObject<Env> {

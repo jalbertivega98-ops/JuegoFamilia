@@ -1,14 +1,16 @@
 # La Canción Secreta
 
 Juego para fiestas familiares. Cada persona entra con un QR, se hace un selfie,
-elige dos canciones y escribe algo curioso que le pasó y algo que odia a muerte.
-Nadie sabe para qué es. La noche son cinco juegos seguidos, cada uno presentado en
+elige dos canciones, escribe algo curioso que le pasó y algo que odia a muerte, y pone
+su año de nacimiento.
+Nadie sabe para qué es. La noche son seis juegos seguidos, cada uno presentado en
 la tele, con un solo marcador. Quien gana no se sabe hasta el final.
 
 | Juego | Rondas (n personas) | Puntos |
 | --- | --- | --- |
 | ¿Quién la ha elegido? | n | +3, +2 o +1 por rapidez; +2 si es tuya y no te pillan |
 | ¿A quién le pasó? | n | +2 acertar; +3 el más votado |
+| ¿Quién nació ese año? | una por año | +3, +2 o +1 por rapidez; +2 si es el tuyo y no te pillan |
 | Me la juego | n | +1/0, +2/−1 o +3/−2; +2 si es tuya y no te pillan |
 | ¿Quién lo odia a muerte? | n | +2 acertar; +3 el más votado |
 | Páralo y canta | 12 canciones | +3 o −1 a cada miembro del equipo |

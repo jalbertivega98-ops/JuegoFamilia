@@ -14,7 +14,7 @@ const link = (m) => {
   return u.href + (m ? (u.search ? "&" : "?") + m : "");
 };
 
-const VER = 19;
+const VER = 20;
 // Al rellenar no se explica para qué es nada: forma parte de la gracia.
 const KINDS = {
   verdad: { t: "Una canción muy tuya", d: "La que te define o te trae un buen recuerdo." },
@@ -28,6 +28,9 @@ const GAMES = {
   anecdotas: { t: "¿A quién le pasó?", d: "Sale algo curioso y tres personas lo cuentan como suyo.",
     how: ["Sale algo que le pasó a alguien de aquí, y tres personas dicen que fue a ellas.", "Por turnos, cada una lo cuenta. Los demás, preguntad todo lo que queráis.", "Votad en el móvil a quien os convenza."],
     pts: [["Si aciertas de quién es", "+2"], ["Si eres quien más votos saca", "+3"]] },
+  epoca: { t: "¿Quién nació ese año?", d: "Salen tres cosas que pasaron un año, con una canción de entonces. La siguiente sale sola.",
+    how: ["Salen tres cosas que pasaron en el mundo el mismo año, y suena una canción de entonces.", "Toca en el móvil la cara de quien creas que nació ese año.", "Corre: quien acierta antes gana más. Si es el tuyo, disimula y vota a otro."],
+    pts: [["El primero en acertar", "+3"], ["El segundo", "+2"], ["Los demás que acierten", "+1"], ["Si es tu año y no te pillan", "+2"]] },
   apuesta: { t: "Me la juego", d: "Suena una canción y cada uno arriesga 1, 2 o 3 puntos.",
     how: ["Suena otra canción de alguien de aquí. Esta vez, sin prisa.", "Elige cuánto te juegas y toca la cara de quien creas que es.", "Si lo tienes claro, a por el 3. Si dudas, el 1 no te quita nada."],
     pts: [["Si te juegas 1", "+1 o nada"], ["Si te juegas 2", "+2 o −1"], ["Si te juegas 3", "+3 o −2"], ["Si es tuya y no te pillan", "+2"]] },
@@ -184,7 +187,8 @@ const missing = () => v.players.filter((p) => !p.ready);
 /** Las tres personas que salen. Lo que dice cada una no se enseña: lo cuentan ellas. */
 const trio = (size) => `<div class="trio">${v.round.cands.map((k) => `<div>${pic(k, size)}<h3>${esc(nameOf(k))}</h3></div>`).join("")}</div>`;
 const isTale = () => TEXTS[v.round.game];
-const question = () => isTale()?.q || "¿Quién la ha elegido?";
+const isYear = () => v.round.game === "epoca";
+const question = () => isTale()?.q || (isYear() ? "¿Quién nació ese año?" : "") || "¿Quién la ha elegido?";
 const rule = () => isTale().rule;
 const quote = () => (isTale() ? `<blockquote>${esc(v.round.text)}</blockquote>` : "");
 /** Las tres personas con las caras de quienes les van votando. */
@@ -205,6 +209,8 @@ function story() {
 }
 const revealBox = () => {
   const x = v.round.reveal;
+  if (isYear()) return `<div class="card rev"><p class="muted">Era el año</p><p class="big year">${x.year}</p><div class="row">${x.all.slice(0, 4).map((k) => pic(k, "m")).join("")}<p class="big who">${esc(names(x.all))}</p></div><ul class="past">${v.round.clues.map((c) => `<li>${esc(c)}</li>`).join("")}</ul>${v.round.tune.title ? `<p>Sonaba: <b>${esc(v.round.tune.title)}</b>, de ${esc(v.round.tune.artist)}</p>` : ""}
+  <p class="muted">${x.right.length ? `${x.right.length > 1 ? "Acertaron" : "Acertó"}: ${esc(names(x.right))}` : "¡No lo ha acertado nadie!"}</p></div>`;
   return `<div class="card rev"><p class="muted">${isTale()?.by || "La ha elegido…"}</p>${pic(x.by, "l")}<p class="big who">${esc(nameOf(x.by))}</p><p>${story()}</p>${x.song ? songCard(x.song) : quote()}
   <p class="muted">${x.right.length ? `Acertó: ${esc(names(x.right))}`.replace("Acertó", x.right.length > 1 ? "Acertaron" : "Acertó") : "¡No lo ha acertado nadie!"}</p></div>`;
 };
@@ -216,13 +222,16 @@ const sure = (a, k, t, ask = "¿Seguro? Toca otra vez") =>
 const deck = `<svg class="deck" viewBox="0 0 320 236" role="img" aria-label="Un tocadiscos girando"><rect x="8" y="22" width="304" height="206" rx="26" fill="#240410"/><rect x="8" y="22" width="304" height="194" rx="26" fill="#4a1226"/><circle cx="132" cy="120" r="88" fill="#240410"/><g class="disk"><circle cx="132" cy="120" r="83" fill="#16020a"/>${[74, 66, 58, 50, 42].map((n) => `<circle cx="132" cy="120" r="${n}" fill="none" stroke="#3a0a1c" stroke-width="2.5"/>`).join("")}<path d="M132 120 78 57a83 83 0 0 1 30-16zM132 120l54 63a83 83 0 0 1-30 16z" fill="#fff4e6" opacity=".1"/><circle cx="132" cy="120" r="33" fill="#ffc93c"/><text x="132" y="112" text-anchor="middle" font-family="Shrikhand,Georgia,serif" font-size="34" fill="#240410" dy="21">?</text></g><circle cx="132" cy="120" r="3" fill="#fff4e6"/><g class="arm"><path d="M268 62v70l-62 42" fill="none" stroke="#fff4e6" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><rect x="190" y="164" width="26" height="15" rx="4" fill="#ffc93c" transform="rotate(-34 203 171)"/><circle cx="268" cy="60" r="17" fill="#fff4e6"/><circle cx="268" cy="60" r="7" fill="#b4132b"/></g><g class="eq" fill="#ffc93c">${[0, 1, 2, 3].map((n) => `<rect x="${244 + n * 14}" y="168" width="9" height="34" rx="3" style="animation-delay:-${n * 0.37}s"/>`).join("")}</g></svg>`;
 
 // ── móvil: siempre una sola cosa que hacer ──
-const steps = (n) => `<div class="steps"><p>Paso ${n} de 6</p><div aria-hidden="true">${"<i></i>".repeat(6).replace(/<i>/g, (m, at) => (at / 7 < n ? '<i class="on">' : m))}</div></div>`;
+const steps = (n) => `<div class="steps"><p>Paso ${n} de 7</p><div aria-hidden="true">${"<i></i>".repeat(7).replace(/<i>/g, (m, at) => (at / 7 < n ? '<i class="on">' : m))}</div></div>`;
 /** Pantalla para escribir un texto (nuevo o cambiando el que había). */
 const writer = (g, n) => {
   const x = TEXTS[g], old = v.me.texts[g];
   return `${n ? steps(n) : ""}<h1>${x.t}</h1><p>${x.d}</p>
     <form data-f="text" data-k="${g}" class="card"><label>Escríbelo aquí<textarea id="t-${g}" rows="5" maxlength="300" placeholder="${x.ph}">${esc(old?.text || "")}</textarea></label><button class="go">Guardar en secreto</button></form>${old ? `<button data-a="noedit">Dejar lo que tenía</button>` : ""}`;
 };
+const yearForm = (n) => `${n ? steps(n) : ""}<h1>¿En qué año naciste?</h1><p>Sin quitarte años, que saldrá en la tele.</p>
+    <form data-f="born" class="card"><label>Año<input id="born" maxlength="4" inputmode="numeric" autocomplete="off" placeholder="1980" value="${v.me.year || ""}"></label><button class="go">Guardar</button></form>${v.me.year ? `<button data-a="noedit">Dejar el que tenía</button>` : ""}`;
+const clueList = (list) => `<div class="clues">${list.map((x, i) => `<div class="card" style="animation-delay:${(i * 6 - Math.max(0, 32 - ((v.due || 0) - Date.now()) / 1000)).toFixed(1)}s">${esc(x)}</div>`).join("")}</div>`;
 const searchBox = (kind) => `<div class="card"><label>Busca la canción<input id="q" data-kind="${kind}" maxlength="100" autocomplete="off" autocorrect="off" enterkeyhint="search" placeholder="Título y artista"></label><div id="res"></div></div>`;
 const picker = (kind) => `<h1>${KINDS[kind].t}</h1><p>${KINDS[kind].d}</p>${searchBox(kind)}`;
 
@@ -274,6 +283,8 @@ function movil() {
   if (!["stage", "vote", "end"].includes(v.phase)) {
     if (!me.texts.anecdotas) return writer("anecdotas", 5);
     if (!me.texts.odios) return writer("odios", 6);
+    if (!me.year) return yearForm(7);
+    if (ui.edit === "born" && !me.aged) return yearForm();
     if (TEXTS[ui.edit] && !me.texts[ui.edit].locked) return writer(ui.edit);
   }
   if (v.phase === "intro") {
@@ -285,7 +296,7 @@ function movil() {
     if (!isTale()) return `<div class="row"><h1 class="sp">${question()}</h1><span class="chips">${pl(me.score, "punto", "puntos")}</span></div>
       ${r.game !== "apuesta" ? "" : `<div class="bets"><p>¿Cuánto te juegas?</p>${[1, 2, 3].map((n) => `<button data-a="bet" data-k="${n}" class="${(r.bet || ui.bet) === n ? "on" : ""}" aria-pressed="${(r.bet || ui.bet) === n}" aria-label="Jugarse ${n}"><b>+${n}</b><small>${n > 1 ? `o −${n - 1}` : "o nada"}</small></button>`).join("")}</div>`}
       <div class="crowd ${r.cands.length > 10 ? "many" : ""}">${r.cands.filter((k) => k !== me.k).map((k) => `<button data-a="vote" data-k="${k}" class="${r.mine === k ? "on" : ""}" aria-pressed="${r.mine === k}">${pic(k, "m")}${esc(nameOf(k))}</button>`).join("")}</div>
-      <p class="muted">${r.own ? "Es la tuya: disimula y vota a otro. Si el más votado no eres tú, ganas 2 puntos." : r.mine ? `Hecho.${r.game === "apuesta" ? "" : " Si cambias, pierdes tu puesto."} Lo sabréis cuando voten todos.` : r.game === "apuesta" ? "Arriba, lo que ganas si aciertas; debajo, lo que pasa si fallas." : "El primero en acertar gana 3 puntos; el segundo, 2; los demás, 1."}</p>`;
+      <p class="muted">${r.own && isYear() ? "¡Es tu año! Disimula y vota a otro. Si el más votado no eres tú, ganas 2 puntos." : r.own ? "Es la tuya: disimula y vota a otro. Si el más votado no eres tú, ganas 2 puntos." : r.mine ? `Hecho.${r.game === "apuesta" ? "" : " Si cambias, pierdes tu puesto."} Lo sabréis cuando voten todos.` : r.game === "apuesta" ? "Arriba, lo que ganas si aciertas; debajo, lo que pasa si fallas." : "El primero en acertar gana 3 puntos; el segundo, 2; los demás, 1."}</p>`;
     if (v.phase === "stage") return `<h1>Escucha y fíjate bien</h1><p>${rule()}</p>${quote()}${trio("m")}<p class="muted">Hazles preguntas a los tres: enseguida votas.</p>`;
     return `<h1>${question()}</h1><p>${isTale() ? "Vota a quien te haya convencido." : "Vota a quien creas que la eligió, diga lo que diga."}</p><div class="picks">${r.cands.map((k) => `<button data-a="vote" data-k="${k}" class="${r.mine === k ? "on" : ""}" aria-pressed="${r.mine === k}">${pic(k, "m")}${esc(nameOf(k))}</button>`).join("")}</div>
       <p class="muted">${r.mine ? "Votado. Puedes cambiarlo hasta que voten todos." : "Acertar son 2 puntos."}</p>`;
@@ -322,6 +333,7 @@ function movil() {
     <p>${v.rounds ? "Espera a la siguiente ronda." : "Ya está todo. No le cuentes a nadie lo que has puesto: luego sabrás por qué."}</p>
     ${Object.entries(KINDS).map(([kind, K]) => `<div class="card"><h2>${K.t}</h2>${songCard(v.mySongs[kind])}${v.mySongs[kind].locked ? `<p class="muted">Ya ha sonado</p>` : `<button class="sm" data-a="edit" data-k="${kind}">Cambiarla</button>`}</div>`).join("")}
     ${Object.entries(TEXTS).map(([g, x]) => `<div class="card"><h2>${x.t}</h2><p>${esc(me.texts[g].text)}</p>${me.texts[g].locked ? `<p class="muted">Ya ha salido</p>` : `<button class="sm" data-a="edit" data-k="${g}">Cambiarlo</button>`}</div>`).join("")}
+    <div class="card"><h2>Tu año</h2><p>${me.year}</p>${me.aged ? `<p class="muted">Ya ha salido</p>` : `<button class="sm" data-a="edit" data-k="born">Cambiarlo</button>`}</div>
     <button class="sm" data-a="selfie" data-k="${me.k}">Hacerme otra foto</button>
     ${v.rounds && !v.last ? `<div class="card"><h2>Clasificación</h2>${rank()}</div>` : ""}`;
 }
@@ -356,8 +368,8 @@ function control() {
     const w = r.voters.filter((k) => !P(k).voted);
     return { cue, title: "Están votando", text: `Han votado ${r.votes} de ${r.voters.length}. Se cierra solo${isTale() ? " cuando voten todos" : ", al votar todos o al acabarse el tiempo"}.`, main: "", more: (isTale() ? "" : `<button class="sm" data-a="replay">Repetir la música</button>`) + sure("reveal", "", w.length && w.length < 4 ? `Cerrar sin ${esc(names(w))}` : "Cerrar ya") };
   }
-  if (v.phase === "reveal" && v.due) return { ...next, title: `Era de ${esc(nameOf(r.reveal.by))}`, text: "La siguiente sale sola en unos segundos.", more: `<button class="sm" data-a="lobby">Parar un momento</button>${next.more}` };
-  if (v.phase === "reveal") return { ...next, title: `Era de ${esc(nameOf(r.reveal.by))}`, text: "Comentadlo, y cuando queráis, seguid." };
+  if (v.phase === "reveal" && v.due) return { ...next, title: isYear() ? `${r.reveal.year}: ${esc(names(r.reveal.all))}` : `Era de ${esc(nameOf(r.reveal.by))}`, text: "La siguiente sale sola en unos segundos.", more: `<button class="sm" data-a="lobby">Parar un momento</button>${next.more}` };
+  if (v.phase === "reveal") return { ...next, title: isYear() ? `${r.reveal.year}: ${esc(names(r.reveal.all))}` : `Era de ${esc(nameOf(r.reveal.by))}`, text: "Comentadlo, y cuando queráis, seguid." };
   if (v.phase === "end") return { cue, title: "Partida terminada", text: v.end.page ? "" : "Quien ha ganado elige en su móvil qué se baila.", main: go("page", v.end.page ? "Volver a la corona" : "Ver el resumen de la noche"), more: `<button class="sm" data-a="lobby">Seguir jugando</button>` };
   if (v.rounds) return { ...next, title: "En pausa", text: `Lleváis ${pl(v.rounds, "ronda", "rondas")}.` };
   const who = m.length ? ` Falta: ${esc(names(m.slice(0, 5).map((p) => p.k)))}${m.length > 5 ? " y más" : ""}.` : "";
@@ -373,6 +385,20 @@ $("app").addEventListener("input", (e) => {
   if (q.length < 2) { found = { q, list: null }; showResults(); return; }
   st = setTimeout(() => search(q), 400);
 });
+/** Trozo de una canción a partir de su título, o "" si no sale. */
+const tunes = {};
+const plain = (x) => String(x).normalize("NFD").replace(/[^a-z0-9 ]/gi, "").toLowerCase();
+const tuneOf = ({ title, artist }) => (tunes[title + artist] ??= (async () => {
+  if (!title) return "";
+  const p = new URLSearchParams({ term: `${title} ${artist}`, entity: "song", country: "ES", limit: "12" }), who = plain(artist).split(" ").at(-1), what = plain(title).split(" ")[0];
+  for (const base of ["https://itunes.apple.com/search?", "/buscar?"]) {
+    try {
+      const l = (await (await fetch(base + p)).json()).results.filter((x) => x.previewUrl && plain(x.artistName).includes(who) && plain(x.trackName).includes(what));
+      return (l.find((x) => !/live|directo|karaoke|remix/i.test(x.trackName)) || l[0])?.previewUrl || "";
+    } catch {}
+  }
+  return "";
+})());
 async function search(q) {
   found = { q, list: null, busy: true };
   showResults();
@@ -400,7 +426,7 @@ function showResults() {
 }
 
 // ── ajustes de quien organiza ──
-const status = (p) => (p.ready ? "Listo" : !p.phone ? "No ha entrado" : !p.photo ? "Le falta la foto" : p.done ? (p.texts ? "Le falta 1 texto" : "Le faltan 2 textos") : p.songs ? "Le falta 1 canción" : "Le faltan 2 canciones");
+const status = (p) => (p.ready ? "Listo" : !p.phone ? "No ha entrado" : !p.photo ? "Le falta la foto" : p.done && p.texts === 2 ? "Le falta el año" : p.done ? (p.texts ? "Le falta 1 texto" : "Le faltan 2 textos") : p.songs ? "Le falta 1 canción" : "Le faltan 2 canciones");
 const fold = (id, title, hint, body) => `<div class="card fold"><button class="head" data-a="fold" data-k="${id}" aria-expanded="${ui.fold === id}"><span><b>${title}</b><small>${hint}</small></span><i aria-hidden="true">${ui.fold === id ? "−" : "+"}</i></button>${ui.fold === id ? body : ""}</div>`;
 function person() {
   const p = P(ui.person);
@@ -459,6 +485,8 @@ function tele() {
     return `<section><p class="when">Juego ${at} de ${of} · ${pl(n, g === "batalla" ? "canción" : "ronda", g === "batalla" ? "canciones" : "rondas")}</p><h1>${GAMES[g].t}</h1>${howTo(g)}${final}${side ? ptsBox(g) : ""}</section><section>${side ? `<div class="card"><h2>Así vais</h2>${rank(14)}</div>` : ptsBox(g)}</section>`;
   }
   if (v.phase === "stage") return `<section class="wide">${flow(0)}<h1>${question()}</h1>${quote() || `<p>${rule()}</p>`}${trio("l")}<p class="pts">${isTale() ? isTale().how : "Escuchad la canción. Después, por turnos, cada uno dice si es suya o no, y los demás preguntáis."}</p></section>`;
+  if (v.phase === "vote" && isYear()) return `<section class="wide"><p class="when">Año misterioso</p><h1>${question()}</h1>${clueList(r.clues)}
+    <div class="all">${r.voters.map((k) => `<div class="${P(k).voted ? `in ${fresh(k)}` : ""}">${pic(k, "m")}<b>${esc(nameOf(k))}</b></div>`).join("")}</div>${clock(32)}<p class="pts">¡Rápido, en el móvil! Quien acierta antes gana más.</p></section>`;
   if (v.phase === "vote" && !isTale()) return `<section class="wide"><p>${GAMES[r.game].t === question() ? `Ronda ${v.rounds}` : GAMES[r.game].t}</p><h1>${question()}</h1><div class="wave" aria-hidden="true">${"<i></i>".repeat(24)}</div>
     <div class="all">${r.voters.map((k) => `<div class="${P(k).voted ? `in ${fresh(k)}` : ""}">${pic(k, "m")}<b>${esc(nameOf(k))}</b></div>`).join("")}</div>${clock(r.game === "apuesta" ? 40 : 22)}<p class="pts">${r.game === "apuesta" ? "Apostad en el móvil. Cuanto más arriesgas, más ganas o pierdes." : "¡Rápido, en el móvil! Quien acierta antes gana más."} No se sabrá hasta que voten todos.</p></section>`;
   if (v.phase === "vote") {
@@ -514,6 +542,7 @@ function cueNow() {
   if (!r) return null;
   const mine = v.music === "tele" && r.preview;
   if (v.phase === "stage") return { key: `${n}-stage`, srcs: [], start: true };
+  if (v.phase === "vote" && isYear()) return { key: `${n}-${r.play}`, srcs: [], tune: r.tune, start: r.play === 1, ramp: 2500 };
   if (v.phase === "vote" && !isTale()) return { key: `${n}-${r.play}`, srcs: mine ? [r.preview] : [], start: r.play === 1, ramp: 3500 };
   if (v.phase === "reveal") return { key: `${n}-reveal`, srcs: mine ? [r.preview] : [], ramp: 1200, end: true };
   return null;
@@ -539,11 +568,14 @@ function music() {
     else { audio.pause(); audio.volume = 0; audio.src = song; audio.load(); }
     const play = () => {
       if (key !== nowKey) return;
-      if (song) enter(c.ramp || 400); else ambient();
+      if (song) return enter(c.ramp || 400);
+      ambient();
+      if (c.tune) tuneOf(c.tune).then((u) => { if (!u || key !== nowKey) return; clearInterval(fade); audio.pause(); audio.volume = 0; audio.src = u; audio.load(); enter(c.ramp); });
     };
     // Al empezar cada ronda: 3, 2, 1 y entra la música.
     if (c?.start) countdown(key, play);
-    else if (song) play();
+    else if (song || c?.tune) play();
+    if (c?.tune) tuneOf(c.tune);
   }
   ambient();
 }
@@ -761,6 +793,10 @@ $("app").addEventListener("submit", (e) => {
     const g = e.target.dataset.k, id = `t-${g}`;
     if (val(id).length < TEXTS[g].min) return toast("Cuéntalo con un poco más de detalle");
     if (act({ t: "text", kind: g, text: val(id) })) { $(id).blur(); ui.edit = null; toast("Guardado en secreto"); scrollTo(0, 0); }
+  }
+  if (f === "born") {
+    if (!/^\d{4}$/.test(val("born"))) return toast("Escribe el año con cuatro cifras");
+    if (act({ t: "born", year: +val("born") })) { $("born").blur(); ui.edit = null; scrollTo(0, 0); }
   }
   if (f === "take") act({ t: "take", code: val("code") });
   if (f === "host") act({ t: "host", pin: val("pin") });
