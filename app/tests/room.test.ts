@@ -196,16 +196,17 @@ describe("la cancion secreta", () => {
     expect((await c.beto.error()).error).toBe("reset disabled");
   });
 
-  it("batalla: equipos al azar y pruebas que se resuelven solas", async () => {
-    const { c } = await table(4);
+  it("paralo y canta: tres equipos con portavoz y el titulo escondido", async () => {
+    const { c } = await table(5);
     act(c.ana, { t: "game", game: "batalla" });
     act(c.ana, { t: "next" });
     const v = await last(c.ana, (x) => x.phase === "battle", "teams");
-    expect([0, 1].map((i) => v.players.filter((p: any) => p.team === i).length)).toEqual([2, 2]);
+    expect([0, 1, 2].map((i) => v.players.filter((p: any) => p.team === i).length)).toEqual([2, 2, 1]);
+    v.teams.forEach((x: any, i: number) => expect(v.players.find((p: any) => p.k === x.cap).team).toBe(i));
     act(c.ana, { t: "next" });
-    const b = (await last(c.dora, (x) => x.battle, "test")).battle;
-    expect(b.previews[0]).toMatch(/^https:/);
-    if (!b.stars) expect([b.opts, b.songs]).toEqual([null, null]);
+    const b = (await last(c.dora, (x) => x.battle, "song")).battle;
+    expect(b.preview).toMatch(/^https:/);
+    expect(b.song).toBeNull();
   });
 
   it("se puede organizar desde el ordenador y el movil a la vez", async () => {
@@ -285,40 +286,34 @@ describe("reloj y pulsador (reglas puras)", () => {
     go("a", { t: "lobby", now: 91000 });
     expect(s.due).toBeNull();
   });
-  const H = Array.from({ length: 40 }, (_, id) => ({ id, era: id < 20 ? "80" : "90", title: "T" + id, artist: "A", preview: "https://x", art: "" }));
-  const base = () => {
+  it("paralo y canta: solo portavoces, +2 si acierta, -1 si falla", () => {
+    const H = Array.from({ length: 9 }, (_, id) => ({ id, era: "80", title: "T" + id, artist: "A", preview: "https://x", art: "" }));
     let s: any = logic.setup([]);
     const go = (pid: string, a: any) => { const x = logic.validateAction(s, pid, a); if (x.ok) s = logic.applyAction(s, pid, a); return x; };
-    for (const p of "abcd") go(p, { t: "name", name: p });
+    for (const p of "abcdef") go(p, { t: "name", name: p });
     go("a", { t: "host", pin: "1234" });
     go("a", { t: "game", game: "batalla" });
-    go("a", { t: "next", rnd: [0.1, 0.2, 0.3, 0.4] });
-    return { go, get: () => s };
-  };
-  it("pulsar, fallar por tiempo, rebote y acierto", () => {
-    const { go, get } = base();
-    go("a", { t: "next", now: 1000, rnd: Array(50).fill(0.01), hits: H.slice(0, 20), hits2: H.slice(20) });
-    expect(get().battle.test).toBe("tres");
-    expect(go("a", { t: "buzz", now: 1500 })).toMatchObject({ ok: false });
-    expect(go("a", { t: "buzz", now: 5000 }).ok).toBe(true);
-    expect(go("b", { t: "timeup", now: 99999 }).ok).toBe(false);
-    expect(go("", { t: "timeup", server: true, now: 6000 }).ok).toBe(false);
-    expect(go("", { t: "timeup", server: true, now: 18000 }).ok).toBe(true);
-    expect(get().battle.out.length).toBe(1);
-    const rival = get().players.find((p: any) => p.team !== get().battle.out[0]).pid;
-    expect(go("a", { t: "buzz", now: 19000 })).toMatchObject({ error: expect.stringMatching(/fallado/) });
-    go(rival, { t: "buzz", now: 19000 });
-    go(rival, { t: "answer", i: get().battle.ok, now: 20000 });
-    expect(get().battle.won).toBe(get().players.find((p: any) => p.pid === rival).team);
-    expect(get().teams.map((x: any) => x.score).sort()).toEqual([0, 3]);
-    expect(get().due).toBeNull();
-    const first = get().battle.songs[0].id;
-    go("a", { t: "next", now: 30000, rnd: Array(50).fill(0.99), hits: H.slice(0, 20), hits2: H.slice(20) });
-    expect(get().battle.test).toBe("baile");
-    expect(get().battle.songs[0].id).not.toBe(first);
-    expect(get().battle.stars.map((x: any) => x.length)).toEqual([2, 2]);
-    go("a", { t: "win", team: 1 });
-    expect(get().teams.reduce((n: number, x: any) => n + x.score, 0)).toBe(5);
+    go("a", { t: "next", rnd: [0.1, 0.2, 0.3, 0.4, 0.5, 0.6] });
+    const cap = (i: number) => s.players.find((p: any) => p.k === s.teams[i].cap).pid;
+    const mate = s.players.find((p: any) => p.team === 0 && p.k !== s.teams[0].cap);
+    go("a", { t: "next", now: 1000, hits: H });
+    expect(go(cap(0), { t: "buzz", now: 2000 }).ok).toBe(false);
+    expect(go(mate.pid, { t: "buzz", now: 9000 }).ok).toBe(false);
+    expect(go("a", { t: "judge", good: true }).ok).toBe(false);
+    expect(go(cap(1), { t: "buzz", now: 9000 }).ok).toBe(true);
+    expect(go(cap(0), { t: "buzz", now: 9001 }).ok).toBe(false);
+    expect(s.due).toBeNull();
+    go("a", { t: "check" });
+    go("a", { t: "judge", good: true });
+    go("a", { t: "cap", k: mate.k });
+    go("a", { t: "next", now: 20000, hits: H });
+    expect(s.battle.song.id).toBe(1);
+    expect(go(mate.pid, { t: "buzz", now: 29000 }).ok).toBe(true);
+    go("a", { t: "judge", good: false });
+    expect(s.teams.map((x: any) => x.score)).toEqual([-1, 2, 0]);
+    go("a", { t: "next", now: 40000, hits: H });
+    go("", { t: "timeup", server: true, now: s.due });
+    expect([s.battle.won, s.teams.map((x: any) => x.score)]).toEqual([-1, [-1, 2, 0]]);
   });
 });
 

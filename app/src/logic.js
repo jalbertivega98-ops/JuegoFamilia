@@ -10,25 +10,27 @@
  *   "apuesta": lo mismo sin prisa, jugándose 1, 2 o 3 fichas.
  *   "anecdotas" y "odios": sale el texto y tres personas lo defienden como suyo.
  *   "mezcla": va alternando los anteriores.
- *   "batalla": dos equipos al azar y pruebas con éxitos de cada época.
+ *   "batalla": tres equipos al azar, cada uno con portavoz. Suena un éxito, el
+ *       primer portavoz que lo para dice la frase siguiente: +2 si acierta, -1 si no.
  *
  * `reduce` es la única función que decide: devuelve un texto de error o el
  * estado nuevo. validateAction y applyAction son dos lecturas de lo mismo.
  * El servidor añade a cada acción lo que aquí no puede existir: `now` (la hora),
- * `rnd` (el sorteo) y `hits`/`hits2` (éxitos de dos épocas).
+ * `rnd` (el sorteo) y `hits` (éxitos barajados).
  */
 export const meta = { game: "La Canción Secreta", minPlayers: 1, maxPlayers: 100 };
 
-/** Pruebas de la batalla: puntos y si se responde con el pulsador. */
-export const TESTS = { tres: { pts: 3, buzz: true }, mezcla: { pts: 3, buzz: true }, letra: { pts: 2, buzz: false }, baile: { pts: 2, buzz: false } };
-/** Tiempos en ms: cuenta atrás, canción para votar, pulsar, contestar y rebote. */
-const T = { count: 3200, fast: 22000, song: 40000, pause: 9000, buzz: 25000, answer: 13000, rebound: 20000 };
+/** Batalla: lo que gana o pierde el equipo que para la canción. */
+const GOOD = 2;
+const BAD = -1;
+/** Tiempos en ms: cuenta atrás, votar (rápido y apuesta), pausa entre canciones y canción de la batalla. */
+const T = { count: 3200, fast: 22000, song: 40000, pause: 9000, hit: 31000 };
 export const KINDS = ["verdad", "oculta"];
 export const GAMES = ["canciones", "apuesta", "anecdotas", "odios", "mezcla", "batalla"];
 /** Juegos de texto: dónde está lo que escribió cada uno, si ya ha salido y su mínimo. */
 export const TEXTS = { anecdotas: { field: "story", used: "told", min: 20 }, odios: { field: "hate", used: "hated", min: 6 } };
 /** Cambia con cada versión de las pantallas: las que se queden viejas se recargan. */
-export const VER = 14;
+export const VER = 15;
 const HIT = 1;
 const WIN = 2;
 /** Fichas con las que empieza cada uno, y lo que cobran los primeros en acertar una canción. */
@@ -57,7 +59,8 @@ function fresh(prev) {
   if (s.round && !(s.round.claim && s.round.owner)) { s.round = null; s.phase = "lobby"; }
   // Las canciones ya no sacan a tres personas, y la batalla la lleva la app.
   if (s.round && !TEXTS[s.round.game] && !s.round.at) { s.round = null; s.phase = "lobby"; }
-  if (s.battle && !s.battle.songs) s.battle = null;
+  if (s.battle && !s.battle.song) s.battle = null;
+  if (s.teams.some((x) => !x.cap)) { s.teams = []; s.battle = null; if (s.phase === "battle") s.phase = "lobby"; }
   if (!["lobby", "stage", "vote", "reveal", "battle", "end"].includes(s.phase)) s.phase = "lobby";
   return s;
 }
@@ -184,50 +187,30 @@ function nextRound(s, rnd, now) {
 }
 
 // ── batalla ──
-/** Equipos al azar con todos los que tienen móvil. */
+/** Equipos al azar con todos los que tienen móvil, y un portavoz por equipo. */
 function makeTeams(s, n, roll) {
   const people = s.players.filter((p) => p.pid);
   if (people.length < 4) return "Hacen falta al menos 4 personas";
   for (const p of s.players) p.team = null;
-  shuffled(people, roll).forEach((p, i) => { p.team = i % n; });
-  s.teams = Array.from({ length: n }, () => ({ score: 0 }));
+  // Ya van barajados: el primero de cada equipo es su portavoz.
+  const mixed = shuffled(people, roll);
+  mixed.forEach((p, i) => { p.team = i % n; });
+  s.teams = Array.from({ length: n }, (_, i) => ({ score: 0, cap: mixed[i].k }));
   s.battle = null;
   s.round = null;
   s.phase = "battle";
   return s;
 }
-function nextTest(s, a) {
-  const roll = dice(a.rnd);
-  const fresh1 = (l) => { const x = (Array.isArray(l) ? l : []); const n = x.filter((h) => !s.heard.includes(h.id)); return [...n, ...x.filter((h) => !n.includes(h))]; };
-  const one = fresh1(a.hits), two = fresh1(a.hits2);
-  if (one.length < 4 || two.length < 2) return "No hay éxitos que poner";
-  const was = s.battle && s.battle.test;
-  const kindsOf = Object.keys(TESTS).filter((x) => x !== was);
-  const test = kindsOf[Math.floor(roll() * kindsOf.length)];
-  const label = (h) => h.title + ", " + h.artist;
-  const songs = test === "mezcla" ? [one[0], two[0]] : [one[0]];
-  const right = songs.map(label).join(" + ");
-  const wrong = test === "mezcla"
-    ? [label(one[0]) + " + " + label(two[1]), label(one[1]) + " + " + label(two[0]), label(one[1]) + " + " + label(two[1])]
-    : one.slice(1, 4).map(label);
-  const opts = TESTS[test].buzz ? shuffled([right, ...wrong], roll) : null;
-  // En letra y baile salen dos por equipo, antes quienes menos han salido.
-  const stars = TESTS[test].buzz ? null : s.teams.map((_, i) => s.players.filter((p) => p.team === i)
-    .map((p) => ({ p, w: (p.seen || 0) + roll() * 0.9 })).sort((x, y) => x.w - y.w).slice(0, 2).map(({ p }) => { p.seen = (p.seen || 0) + 1; return p.k; }));
-  s.heard = [...s.heard, ...songs.map((h) => h.id)].slice(-400);
-  s.battle = { test, songs, opts, ok: opts ? opts.indexOf(right) : null, buzz: null, out: [], won: null, stars, play: 1, at: a.now + T.count };
-  s.due = opts ? s.battle.at + T.buzz : null;
+function nextHit(s, a) {
+  const l = Array.isArray(a.hits) ? a.hits : [];
+  const song = l.find((h) => !s.heard.includes(h.id)) || l[0];
+  if (!song) return "No hay éxitos que poner";
+  s.heard = [...s.heard, song.id].slice(-400);
+  s.battle = { song, buzz: null, check: false, won: null, play: 1, at: a.now + T.count };
+  s.due = s.battle.at + T.hit;
   s.phase = "battle";
   s.rounds++;
   return s;
-}
-/** Falla quien ha pulsado (o se le acaba el tiempo): rebote o nadie. */
-function missed(s, now) {
-  const b = s.battle;
-  b.out.push(s.players.find((p) => p.k === b.buzz).team);
-  b.buzz = null;
-  if (b.out.length >= s.teams.length) b.won = -1;
-  else { b.play++; s.due = now + T.rebound; }
 }
 
 function reduce(prev, pid, a) {
@@ -238,7 +221,7 @@ function reduce(prev, pid, a) {
   const chain = s.phase === "reveal" && s.game === "canciones" && s.round.game === "canciones" && todo(s, "canciones").some((x) => x.song !== s.round.song);
   if (chain && prev.phase === "vote") s.due = now + T.pause;
   // El reloj solo corre mientras hay algo que contestar o la siguiente en camino.
-  const open = chain || (s.phase === "vote" && !TEXTS[s.round.game]) || (s.phase === "battle" && s.battle && s.battle.won === null && s.battle.opts);
+  const open = chain || (s.phase === "vote" && !TEXTS[s.round.game]) || (s.phase === "battle" && s.battle && s.battle.won === null && s.battle.buzz === null);
   if (!open) s.due = null;
   return s;
 }
@@ -273,7 +256,6 @@ function decide(prev, pid, a) {
       if (a.server !== true || !s.due || now < s.due - 100) return "Aún no";
       if (s.phase === "vote") scoreRound(s);
       else if (s.phase === "reveal") { closeSong(s); return nextRound(s, a.rnd, now); }
-      else if (s.battle.buzz) missed(s, now);
       else s.battle.won = -1;
       return s;
     }
@@ -371,21 +353,11 @@ function decide(prev, pid, a) {
     }
     case "buzz": {
       const b = s.battle;
-      if (!me || !testing || !b.opts) return "Ahora no hay pulsador";
+      const team = me ? s.teams.findIndex((x) => x.cap === me.k) : -1;
+      if (!testing || team < 0) return "Solo puede parar la canción un portavoz";
       if (now < b.at) return "Espera a que suene";
-      if (b.buzz) return "Se te han adelantado";
-      if (me.team === null || b.out.includes(me.team)) return "Tu equipo ya ha fallado esta";
-      b.buzz = me.k;
-      s.due = now + T.answer;
-      return s;
-    }
-    case "answer": {
-      const b = s.battle;
-      if (!me || !testing || b.buzz !== me.k) return "No te toca contestar";
-      if (!Number.isInteger(a.i) || a.i < 0 || a.i > 3) return "No válido";
-      if (a.i !== b.ok) { missed(s, now); return s; }
-      b.won = me.team;
-      s.teams[me.team].score += TESTS[b.test].pts;
+      if (b.buzz !== null) return "Se te han adelantado";
+      b.buzz = team;
       return s;
     }
   }
@@ -397,9 +369,9 @@ function decide(prev, pid, a) {
       if (live) return "Termina antes lo que está en marcha";
       closeSong(s);
       if (s.game !== "batalla") return nextRound(s, a.rnd, now);
-      if (!s.teams.length) return makeTeams(s, 2, dice(a.rnd));
+      if (!s.teams.length) return makeTeams(s, 3, dice(a.rnd));
       if (s.phase !== "battle") { s.round = null; s.battle = null; s.phase = "battle"; return s; }
-      return nextTest(s, a);
+      return nextHit(s, a);
     }
     case "teams":
       if (live) return "Termina antes lo que está en marcha";
@@ -421,7 +393,12 @@ function decide(prev, pid, a) {
       return s;
     case "replay":
       if (!live) return "No está sonando nada";
-      if (testing) s.battle.play++;
+      if (testing) {
+        if (s.battle.buzz !== null) return "La canción está en pausa";
+        s.battle.play++;
+        s.battle.at = now;
+        s.due = now + T.hit;
+      }
       else s.round.play++;
       return s;
     case "skip":
@@ -484,11 +461,24 @@ function decide(prev, pid, a) {
       s.songs = s.songs.filter((x) => x.by !== p.k);
       return s;
     }
-    case "win": {
+    case "check": {
+      if (!testing || s.battle.buzz === null) return "Nadie ha parado la canción";
+      s.battle.check = true;
+      return s;
+    }
+    case "judge": {
       const b = s.battle;
-      if (!testing || b.opts || !Number.isInteger(a.team) || !s.teams[a.team]) return "No válido";
-      s.teams[a.team].score += TESTS[b.test].pts;
-      b.won = a.team;
+      if (!testing || b.buzz === null) return "Nadie ha parado la canción";
+      b.good = a.good === true;
+      b.won = b.buzz;
+      s.teams[b.buzz].score += b.good ? GOOD : BAD;
+      return s;
+    }
+    case "cap": {
+      const p = byK(a.k);
+      if (!p || p.team === null || !s.teams[p.team]) return "No está en ningún equipo";
+      if (testing) return "Espera a que acabe esta canción";
+      s.teams[p.team].cap = p.k;
       return s;
     }
     // ── otra noche ──
@@ -529,17 +519,12 @@ function prize(s, key) {
   const n = Math.max(0, ...s.players.map((p) => p[key] || 0));
   return n ? { n, who: s.players.filter((p) => p[key] === n).map((p) => p.k) } : null;
 }
-/** Título y respuesta de una prueba no salen hasta resolverla; las opciones, al pulsar. */
+/** El título no sale hasta el final, para que nadie lo busque. */
 function battleView(s) {
   const b = s.battle;
   if (!b) return null;
-  const done = b.won !== null;
-  return {
-    test: b.test, buzz: b.buzz, out: b.out, won: b.won, play: b.play, stars: b.stars, previews: b.songs.map((h) => h.preview),
-    opts: b.opts && (b.buzz || done) ? b.opts : null,
-    ok: done ? b.ok : null,
-    songs: done || !b.opts ? b.songs.map((h) => ({ title: h.title, artist: h.artist, art: h.art, era: h.era })) : null,
-  };
+  const done = b.won !== null, h = b.song;
+  return { buzz: b.buzz, check: b.check, won: b.won, good: !!b.good, play: b.play, era: h.era, preview: h.preview, song: done ? { title: h.title, artist: h.artist, art: h.art } : null };
 }
 
 /**

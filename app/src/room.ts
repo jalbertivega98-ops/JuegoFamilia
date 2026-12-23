@@ -119,7 +119,7 @@ const META = resolveMeta(logic.meta);
 const PING = "__ping";
 const PONG = "__pong";
 
-/** Sorteo de una ronda: números al azar y éxitos barajados de dos épocas distintas. */
+/** Sorteo de una ronda: números al azar y éxitos de una época. Tres de cada cuatro, en español: hay que cantarlos. */
 function draw() {
   const rnd = Array.from(crypto.getRandomValues(new Uint32Array(200)), (x) => x / 2 ** 32);
   const mix = <T,>(l: T[]): T[] => {
@@ -127,8 +127,10 @@ function draw() {
     for (let i = o.length - 1; i > 0; i--) { const j = r[i]! % (i + 1); [o[i], o[j]] = [o[j]!, o[i]!]; }
     return o;
   };
-  const [a, b] = mix([...new Set(HITS.map((h) => h.era))]);
-  return { rnd, hits: mix(HITS.filter((h) => h.era === a)), hits2: mix(HITS.filter((h) => h.era === b)) };
+  const es = rnd[199]! < 0.75, pool = HITS.filter((h) => h.es === es);
+  const [era] = mix([...new Set(pool.map((h) => h.era))]);
+  // Primero los de esa época; detrás, el resto, por si ya han sonado todos.
+  return { rnd, hits: [...mix(pool.filter((h) => h.era === era)), ...mix(pool)] };
 }
 
 export class Room extends DurableObject<Env> {

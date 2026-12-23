@@ -181,8 +181,10 @@ const L = [
   ["10","Tu jardín con enanitos","Melendi","AudioPreview211/v4/6a/e2/bb/6ae2bb07-5e88-ddce-2355-8e321d219fe5/mzaf_2894946258056731759.plus.aac.p.m4a","1","Music124/v4/39/9e/68/399e6848-7d05-0c93-87ff-fbf5c40109af/825646534272.jpg/300x300bb.jpg"],
   ["20","Ay mamá","Rigoberta Bandini","AudioPreview221/v4/32/7d/2d/327d2d71-dd50-168f-582a-339df1e26b21/mzaf_16725375783818669577.plus.aac.p.m4a","1","Music112/v4/ee/ef/81/eeef8159-ca98-fa92-50be-4f79b1803669/197186981961.jpg/300x300bb.jpg"],
 ];
+// Lo que no se canta en español.
+const ABROAD = new Set(["The Rolling Stones", "The Beatles", "Jimmy Fontana", "The Temptations", "Aretha Franklin", "Ben E. King", "The Mamas & The Papas", "Roy Orbison", "James Brown", "Elvis Presley", "ABBA", "Queen", "Bee Gees", "Gloria Gaynor", "Village People", "Eagles", "Boney M.", "Earth, Wind & Fire", "Chic", "John Lennon", "Kate Bush", "a-ha", "Michael Jackson", "Bon Jovi", "Europe", "Cyndi Lauper", "Wham!", "Madonna", "Survivor", "Eurythmics", "Whitney Houston", "The Police", "Rick Astley", "Guns N' Roses", "Spice Girls", "Backstreet Boys", "Britney Spears", "Nirvana", "Oasis", "Haddaway", "Snap!", "Aqua", "Cher", "The Cranberries", "R.E.M.", "Pont Aeri", "Eiffel 65", "Whigfield", "Beyoncé", "Rihanna", "Lady Gaga", "Coldplay", "Kylie Minogue", "The White Stripes", "Linkin Park", "Adele", "Mark Ronson", "Ed Sheeran", "Pharrell Williams", "PSY", "Avicii", "LMFAO", "Carly Rae Jepsen", "Daft Punk", "Michel Teló", "The Weeknd", "Harry Styles", "Miley Cyrus", "Dua Lipa", "Sabrina Carpenter", "ROSÉ", "Måneskin", "Black Is Black", "Hips Don't Lie"]);
 export const HITS = L.map(([era, title, artist, a, n, c], id) => ({
-  id, era, title, artist,
+  id, era, title, artist, es: !ABROAD.has(artist) && !ABROAD.has(title),
   preview: "https://audio-ssl.itunes.apple.com/itunes-assets/" + a,
   art: `https://is${n}-ssl.mzstatic.com/image/thumb/${c}`,
 }));

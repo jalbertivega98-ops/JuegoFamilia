@@ -10,7 +10,8 @@ Nadie sabe para qué es. Quien organiza elige a qué se juega:
 - **¿A quién le pasó?** y **¿Quién lo odia a muerte?** Tres personas defienden el
   texto como suyo y el resto vota.
 - **Un poco de todo.** Alterna los anteriores.
-- **Batalla de épocas.** Equipos al azar y éxitos desde los 60, con pulsador.
+- **Páralo y canta.** Tres equipos al azar con portavoz. Suena un éxito desde los 60
+  hasta hoy; el primer portavoz que lo para canta la frase siguiente. Bien, +2; mal, −1.
 
 Todos empiezan con 10 fichas. La música la pone la pantalla grande con trozos de
 30 segundos del catálogo de iTunes.
