@@ -82,7 +82,8 @@ let tt;
 function toast(m) { $("toast").textContent = m; clearTimeout(tt); tt = setTimeout(() => ($("toast").textContent = ""), 3500); }
 
 // ── pintado: conserva lo que se está escribiendo ──
-const ui = { confirm: null, moment: null, edit: false };
+const ui = { confirm: null, hide: true };
+try { ui.hide = localStorage.getItem("cs:hide") !== "0"; } catch {}
 let last = "";
 function paint() {
   if (!v) return;
@@ -143,6 +144,10 @@ function revealBox() {
 
 // ── móvil ──
 function movil() {
+  const html = jugador();
+  return v.isHost ? `<a class="btn sm" style="background:#4a1226;justify-self:start" href="${esc(link("dj"))}">Volver al panel del DJ</a>${html}` : html;
+}
+function jugador() {
   if (!v.me) return `<h1>La Canción Secreta</h1>
     <p>Apunta tus canciones sin que nadie las vea. Cuando suenen, los demás tendrán que adivinar que son tuyas.</p>
     ${v.players.some((p) => !p.phone) ? `<div class="card"><h2>¿Quién eres?</h2><div class="grid">${v.players.filter((p) => !p.phone).map((p) => `<button class="${ui.confirm === "claim" + p.k ? "on" : ""}" data-a="claim" data-k="${p.k}" data-sure="1">${ui.confirm === "claim" + p.k ? `${pic(p.k, "m")}¿Eres ${esc(p.name)}? Toca otra vez` : pic(p.k, "m") + esc(p.name)}</button>`).join("")}</div></div>` : ""}
@@ -198,16 +203,17 @@ function dj() {
   const canLie = v.players.length >= 4;
   let top;
   if (live) top = `<div class="card"><p class="muted">${r.mode === "liar" ? "¿Quién miente?" : "Sonando ahora"}</p><h2>${esc(cur.title)}</h2>
-      <p>Es de <b>${esc(nameOf(cur.by))}</b> · ${MOMENTS[cur.moment]}</p>${r.mode === "liar" ? `<p>Cuentan su historia: ${esc(names(r.cands))}</p>` : ""}
+      ${ui.hide ? "" : `<p>Es de <b>${esc(nameOf(cur.by))}</b> · ${MOMENTS[cur.moment]}</p>`}${r.mode === "liar" ? `<p>Cuentan su historia: ${esc(names(r.cands))}</p>` : ""}
       <p class="pts">Han votado ${r.votes} de ${r.voters}</p>
       <button class="go" data-a="reveal">Cerrar votos y descubrir</button>${sure("cancel", "", "Cancelar esta canción")}</div>`;
   else if (v.phase === "reveal") top = `${revealBox()}<button data-a="lobby">Volver a la pantalla del QR</button>`;
   else if (v.phase === "end") top = `<div class="card"><h2>Partida terminada</h2>${rank()}<button data-a="lobby">Seguir jugando</button>${sure("again", "", "Empezar de cero con las mismas canciones", "¿Poner puntos a cero? Toca otra vez")}</div>`;
   else if (v.phase === "battle") top = battleDj();
   else top = `<p>${pl(v.players.length, "persona", "personas")} y ${pl(v.total, "canción", "canciones")}. Pon una canción en la mesa y elige aquí el juego.</p><div class="card"><h2>Batalla de generaciones</h2><p>Reparte a jóvenes y mayores en equipos mezclados. Comprueba antes el bando de cada uno en la lista de gente.</p><div class="grid"><button class="go" data-a="teams" data-k="2">Hacer 2 equipos</button><button data-a="teams" data-k="3">Hacer 3 equipos</button></div>${v.teams.length ? `<button data-a="test" data-k="tres">Seguir con los equipos de antes</button>` : ""}</div>`;
-  return `<h1>Panel del DJ</h1>${top}
+  return `<h1>Panel del DJ</h1>
+  <div class="row"><a class="btn sm" style="background:#4a1226" href="${esc(link())}">Ir a mi móvil de jugador</a><button class="sm ${ui.hide ? "on" : ""}" data-a="hide" aria-pressed="${ui.hide}">${ui.hide ? "Yo también juego: secretos ocultos" : "Ocultar secretos (yo también juego)"}</button></div>${top}
   ${live ? "" : `<div class="card"><h2>Por sonar (${todo.length})</h2>${todo.length ? `<button data-a="random">Elegir una al azar</button>` : `<p class="muted">Cuando la gente apunte canciones, saldrán aquí.</p>`}
-    <ul>${todo.map((s) => `<li class="item" id="${s.id}"><h3>${esc(s.title)}</h3><p class="muted">${esc(nameOf(s.by))} · ${MOMENTS[s.moment]}${s.story ? ` · ${esc(s.story)}` : ""}</p>
+    <ul>${todo.map((s) => `<li class="item" id="${s.id}"><h3>${esc(s.title)}</h3>${ui.hide ? "" : `<p class="muted">${esc(nameOf(s.by))} · ${MOMENTS[s.moment]}${s.story ? ` · ${esc(s.story)}` : ""}</p>`}
       <div class="row"><button class="sm go" data-a="liar" data-k="${s.id}" ${canLie ? "" : "disabled"}>¿Quién miente?</button><button class="sm" data-a="play" data-k="${s.id}">¿De quién es?</button><a class="btn sm" style="background:#4a1226" target="_blank" rel="noopener" href="https://www.youtube.com/results?search_query=${encodeURIComponent(s.title)}">Buscarla</a>${sure("unsong", s.id, "Borrar")}</div></li>`).join("")}</ul>
     ${canLie ? "" : `<p class="muted">«¿Quién miente?» necesita al menos 4 personas.</p>`}</div>`}
   <div class="card"><h2>Gente (${v.players.length})</h2><ul>${v.players.map((p) => `<li class="item"><div class="row">${pic(p.k, "s")}<h3 class="sp">${esc(p.name)}</h3><button class="sm" data-a="gen" data-k="${p.k}" aria-label="Cambiar el bando de ${esc(p.name)}">${p.gen === "mayor" ? "Mayor" : "Joven"}</button><span class="muted">${pl(p.songs, "canción", "canciones")}</span><b class="pts">${pl(p.score, "punto", "puntos")}</b></div>
@@ -274,6 +280,12 @@ $("app").addEventListener("click", async (e) => {
   const b = e.target.closest("[data-a]");
   if (!b) return;
   const { a, k } = b.dataset;
+  if (a === "hide") {
+    ui.hide = !ui.hide;
+    try { localStorage.setItem("cs:hide", ui.hide ? "1" : "0"); } catch {}
+    paint();
+    return;
+  }
   if (b.dataset.sure && ui.confirm !== a + k) {
     ui.confirm = a + k; paint();
     setTimeout(() => { if (ui.confirm === a + k) { ui.confirm = null; paint(); } }, 3500);
