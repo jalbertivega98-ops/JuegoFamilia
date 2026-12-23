@@ -78,7 +78,7 @@ let tt;
 function toast(m) { $("toast").textContent = m; clearTimeout(tt); tt = setTimeout(() => ($("toast").textContent = ""), 3500); }
 
 // ── pintado ──
-const ui = { confirm: null, edit: null, sound: false, start: false, fold: null, person: null };
+const ui = { confirm: null, edit: null, sound: false, start: false, fold: null, person: null, hear: null };
 let last = "", lastBar = "", lastSig = "", lastPhase = "";
 const typing = () => document.activeElement?.matches?.("#app input");
 function paint() {
@@ -90,7 +90,7 @@ function paint() {
   document.body.classList.toggle("welcome", MODE === "movil" && !v.me && !ui.start);
   const bar = MODE === "movil" ? hostBar() : "";
   if (bar !== lastBar) { $("bar").innerHTML = lastBar = bar; document.body.classList.toggle("hasbar", !!bar); document.body.style.setProperty("--bar", `${$("bar").offsetHeight}px`); }
-  if (MODE === "tele") music();
+  if (MODE === "tele") { $("gate").hidden = ui.sound; music(); }
   const sig = JSON.stringify([v.me, v.mySongs, v.phase, v.isHost, ui]);
   const html = MODE === "dj" ? ajustes() : MODE === "tele" ? tele() : movil();
   if (html === last) return;
@@ -284,7 +284,7 @@ function showResults() {
   if (!el) return;
   if (!$("q").value) found = { q: "", list: null };
   el.innerHTML = found.busy ? `<p class="muted">Buscando…</p>` : !found.list ? "" : `${found.list.length ? "" : `<p>No la encuentro. Prueba solo con el título.</p>`}
-    ${found.list.map((s, i) => `<button class="hit" data-a="pick" data-k="${i}">${songCard(s)}</button>`).join("")}
+    ${found.list.map((s, i) => `<div class="pickrow"><button class="hit" data-a="pick" data-k="${i}">${songCard(s)}</button>${s.preview ? `<button class="hear" data-a="hear" data-k="${i}" aria-label="Escuchar ${esc(s.title)}"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="${ui.hear === s.preview ? "M6 5h4v14H6zM14 5h4v14h-4z" : "M7 4v16l13-8z"}"/></svg></button>` : ""}</div>`).join("")}
     <button class="sm" data-a="pick" data-k="mano">No sale: usar «${esc(found.q)}»</button>`;
 }
 
@@ -308,7 +308,7 @@ function ajustes() {
   ${v.phase === "battle" ? battleDj() : `<div class="card now"><p class="muted">Ahora</p><h2>${c.title}</h2>${c.cue}${c.text ? `<p>${c.text}</p>` : ""}${c.main}${c.more ? `<div class="row">${c.more}</div>` : ""}</div>`}
   <a class="btn" style="background:var(--deep)" href="${esc(link())}">${v.me?.ready ? "Ir a mi pantalla de jugador" : v.me ? "Terminar mi foto y mis canciones" : "Apuntarme yo también"}</a>
   ${first ? `<div class="card"><h2>Para empezar</h2><ol class="todo">
-    <li><b>Abre la tele</b><span>En el ordenador del comedor: <a target="_blank" href="${esc(link("tele"))}">${esc(link("tele").replace(/^https?:\/\//, ""))}</a>. Toca «Pantalla completa y sonido».</span></li>
+    <li><b>Abre la tele</b><span>En el ordenador del comedor: <a target="_blank" href="${esc(link("tele"))}">${esc(link("tele").replace(/^https?:\/\//, ""))}</a>. Toca la pantalla para encender el sonido: tiene que oírse un villancico.</span></li>
     <li><b>Que entren todos</b><span>Escanean el QR de la tele. A quien no esté, mándale el enlace.</span><button class="sm" data-a="copy">Copiar mensaje para WhatsApp</button></li>
     <li><b>Dale a «Empezar el juego»</b><span>Desde ahí, tele y móviles van diciendo qué hacer.</span></li></ol></div>` : ""}
   <div class="card"><h2>Gente</h2><p class="muted">${v.players.length ? `${v.readyCount} de ${v.players.length} listos. Toca a alguien para ver sus opciones.` : "Todavía no ha entrado nadie."}</p>
@@ -341,10 +341,9 @@ function qr() {
   return `<div class="qr" role="img" aria-label="Código QR para entrar al juego">${qrSvg}</div>`;
 }
 const flow = (n) => `<p class="flow">${["Escuchar y hablar", "Votar", "Descubrir"].map((t, i) => `<span class="${i === n ? "on" : ""}">${t}</span>`).join("")}</p>`;
-const soundBtn = () => (ui.sound ? "" : `<button class="go" data-a="sound">Pantalla completa y sonido</button>`);
 function tele() {
   const r = v.round;
-  if (v.phase === "stage") return `<section class="wide">${flow(0)}<h1>${question()}</h1><p>${rule()}</p>${trio("l")}<p class="pts">Escuchad la canción. Después hablan por turnos ${esc(names(r.cands))}, y los demás preguntáis.</p>${soundBtn()}</section>`;
+  if (v.phase === "stage") return `<section class="wide">${flow(0)}<h1>${question()}</h1><p>${rule()}</p>${trio("l")}<p class="pts">Escuchad la canción. Después hablan por turnos ${esc(names(r.cands))}, y los demás preguntáis.</p></section>`;
   if (v.phase === "vote") return `<section class="wide">${flow(1)}<h1>¡A votar en el móvil!</h1><p>${rule()}</p>${trio("l")}<div class="names">${r.voters.map((k) => `<span class="${P(k).voted ? "on" : ""}">${pic(k, "s")}${esc(nameOf(k))}</span>`).join("")}</div></section>`;
   if (v.phase === "reveal") return `<section>${flow(2)}${revealBox()}</section><section><div class="card"><h2>Clasificación</h2>${rank(14)}</div>${v.left ? "" : `<p class="pts">Era la última canción.</p>`}</section>`;
   if (v.phase === "battle") {
@@ -359,13 +358,14 @@ function tele() {
   }
   const crew = v.players.filter((p) => p.phone);
   return `<section><h1>La Canción Secreta</h1><p>${v.rounds ? "¿Llegas ahora? Escanea y entra." : "Escanea con la cámara del móvil: tu nombre, un selfie y dos canciones. ¡Que nadie las vea!"}</p>
-    ${crew.length ? `<p class="pts">${pl(v.readyCount, "persona lista", "personas listas")} de ${crew.length}</p><div class="names">${crew.map((p) => `<span class="${p.ready ? "on" : ""}">${pic(p.k, "s")}${esc(p.name)}</span>`).join("")}</div>` : ""}${soundBtn()}</section>
+    ${crew.length ? `<p class="pts">${pl(v.readyCount, "persona lista", "personas listas")} de ${crew.length}</p><div class="names">${crew.map((p) => `<span class="${p.ready ? "on" : ""}">${pic(p.k, "s")}${esc(p.name)}</span>`).join("")}</div>` : ""}</section>
     <section>${qr()}<p class="url">${esc(link().replace(/^https?:\/\/|\/$/g, ""))}</p></section>`;
 }
 // La tele pone la música: al salir los tres y otra vez al descubrir de quién era.
 const audio = new Audio();
 let nowKey = "", fade;
 function music() {
+  ambient();
   const r = v.round, on = ui.sound && v.music === "tele" && r?.preview && (v.phase === "stage" || v.phase === "reveal");
   const key = on ? `${v.rounds}-${v.phase}-${r.play}` : "";
   if (key === nowKey) return;
@@ -377,8 +377,69 @@ function music() {
   }
   audio.volume = 1;
   audio.src = r.preview;
-  audio.play().catch((e) => { if (e.name === "NotAllowedError") { ui.sound = false; paint(); } });
+  audio.play().catch((e) => {
+    if (e.name === "NotAllowedError") { ui.sound = false; paint(); }
+    else if (e.name !== "AbortError") toast("Esta canción no se ha podido cargar. Prueba «Repetir la música»");
+  });
 }
+// Sonidos propios: villancico (Jingle Bells, dominio público) en la espera,
+// tictac al votar y fanfarria al descubrir. Sirven también para saber que hay sonido.
+let ac, out, loop, mood = "";
+function note(f, at, len, type, vol) {
+  const o = ac.createOscillator(), g = ac.createGain();
+  o.type = type; o.frequency.value = f;
+  g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(vol, at + 0.012); g.gain.exponentialRampToValueAtTime(0.0008, at + len);
+  o.connect(g).connect(out); o.start(at); o.stop(at + len + 0.03);
+}
+const hz = (m) => 440 * 2 ** ((m - 69) / 12);
+// [nota, corcheas]
+const SONG = [[76,2],[76,2],[76,4],[76,2],[76,2],[76,4],[76,2],[79,2],[72,3],[74,1],[76,8],[77,2],[77,2],[77,3],[77,1],[77,2],[76,2],[76,2],[76,1],[76,1],[76,2],[74,2],[74,2],[76,2],[74,4],[79,4],
+  [76,2],[76,2],[76,4],[76,2],[76,2],[76,4],[76,2],[79,2],[72,3],[74,1],[76,8],[77,2],[77,2],[77,3],[77,1],[77,2],[76,2],[76,2],[76,1],[76,1],[79,2],[79,2],[77,2],[74,2],[72,8]];
+const BASS = [48,48,48,48,53,48,50,43,48,48,48,48,53,48,43,48];
+function ambient() {
+  const want = !ui.sound ? "" : v.phase === "lobby" ? "lobby" : v.phase === "vote" ? "vote" : v.phase === "reveal" ? "reveal" + v.rounds : v.phase === "end" ? "end" : "";
+  if (want === mood) return;
+  mood = want;
+  clearInterval(loop);
+  if (!ac) return;
+  // Cada ambiente tiene su salida: al cambiar, la anterior se apaga y sus notas ya programadas no suenan.
+  const old = out;
+  old?.gain.setTargetAtTime(0, ac.currentTime, 0.08);
+  setTimeout(() => old?.disconnect(), 700);
+  out = ac.createGain(); out.connect(ac.destination);
+  const t0 = ac.currentTime + 0.1;
+  if (want === "lobby") {
+    const e = 0.17, total = 128 * e;
+    let bar = t0;
+    const pass = () => {
+      let at = bar;
+      for (const [m, n] of SONG) { note(hz(m), at, n * e * 0.95 + 0.15, "triangle", 0.16); note(hz(m + 12), at, 0.25, "sine", 0.06); at += n * e; }
+      BASS.forEach((m, i) => { for (const [k, d] of [[0, 0], [4, 7]]) note(hz(m + d), bar + (i * 8 + k) * e, 0.5, "sine", 0.2); });
+      for (let i = 2; i < 128; i += 4) note(3200, bar + i * e, 0.05, "square", 0.012);
+      bar += total;
+    };
+    pass();
+    loop = setInterval(() => { if (bar - ac.currentTime < 4) pass(); }, 1000);
+  } else if (want === "vote") {
+    let k = 0;
+    const tick = () => note(k++ % 2 ? 740 : 988, ac.currentTime, 0.08, "square", 0.045);
+    tick(); loop = setInterval(tick, 550);
+  } else if (want) {
+    [[60, 0], [64, 0.13], [67, 0.26], [72, 0.4]].forEach(([m, d]) => { note(hz(m), t0 + d, d === 0.4 ? 1.1 : 0.22, "sawtooth", 0.09); note(hz(m + 7), t0 + d, d === 0.4 ? 1.1 : 0.22, "triangle", 0.08); });
+  }
+}
+
+// Tras una mejora, las pantallas que siguen abiertas con la versión vieja se recargan solas.
+const code = async () => { try { return (await (await fetch("/client.js", { cache: "no-cache" })).text()); } catch { return null; } };
+let mine;
+code().then((c) => (mine = c));
+async function refresh() {
+  if (!mine || typing() || $("crop").open || (MODE === "tele" && v && v.phase !== "lobby")) return;
+  const c = await code();
+  if (c && c !== mine && c.includes("function paint")) location.reload();
+}
+setInterval(refresh, 60000);
+document.addEventListener("visibilitychange", () => document.hidden || refresh());
 
 // ── acciones ──
 const rand = (n) => crypto.getRandomValues(new Uint32Array(1))[0] % n;
@@ -397,10 +458,16 @@ document.addEventListener("click", async (e) => {
   if (a === "vote") act({ t: "vote", who: k });
   else if (a === "pick") {
     const kind = $("q").dataset.kind, s = k === "mano" ? { title: found.q, artist: "" } : found.list[k];
-    if (act({ t: "song", kind, ...s })) { $("q").value = ""; $("q").blur(); found = { q: "", list: null }; ui.edit = null; showResults(); toast("Guardada en secreto"); paint(); top(); }
+    if (act({ t: "song", kind, ...s })) { audio.pause(); ui.hear = null; $("q").value = ""; $("q").blur(); found = { q: "", list: null }; ui.edit = null; showResults(); toast("Guardada en secreto"); paint(); top(); }
   } else if (a === "edit") { ui.edit = k; paint(); top(); }
   else if (a === "noedit") { ui.edit = null; paint(); }
-  else if (a === "start") { ui.start = true; paint(); top(); }
+  else if (a === "hear") {
+    const u = found.list[k].preview, stop = ui.hear === u;
+    ui.hear = stop ? null : u;
+    if (stop) audio.pause();
+    else { audio.src = u; audio.onended = () => { ui.hear = null; showResults(); }; audio.play().catch(() => toast("No se puede escuchar ahora")); }
+    showResults();
+  } else if (a === "start") { ui.start = true; paint(); top(); }
   else if (a === "fold") { ui.fold = ui.fold === k ? null : k; paint(); }
   else if (a === "person") { ui.person = ui.person === k ? null : k; paint(); document.querySelector(".sheet")?.scrollIntoView({ block: "nearest", behavior: "smooth" }); }
   else if (a === "player") { ui.player = true; paint(); }
@@ -409,7 +476,9 @@ document.addEventListener("click", async (e) => {
     audio.src = "data:audio/wav;base64,UklGRiYAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQIAAACAgA==";
     try { await audio.play(); } catch {}
     try { await document.documentElement.requestFullscreen?.(); } catch {}
-    ui.sound = true; nowKey = ""; paint();
+    ac ??= new (window.AudioContext || window.webkitAudioContext)();
+    ac.resume();
+    ui.sound = true; nowKey = ""; mood = ""; paint();
   } else if (a === "plus" || a === "minus") act({ t: "points", k, d: a === "plus" ? 1 : -1 });
   else if (a === "photo" || a === "selfie") choosePhoto(k, a === "selfie");
   else if (a === "code") act({ t: "code", k, code: String(1000 + rand(9000)) });
