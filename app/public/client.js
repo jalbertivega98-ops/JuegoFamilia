@@ -78,15 +78,16 @@ let tt;
 function toast(m) { $("toast").textContent = m; clearTimeout(tt); tt = setTimeout(() => ($("toast").textContent = ""), 3500); }
 
 // ── pintado ──
-const ui = { confirm: null, edit: null, sound: false };
+const ui = { confirm: null, edit: null, sound: false, start: false, fold: null, person: null };
 let last = "", lastBar = "", lastSig = "", lastPhase = "";
 const typing = () => document.activeElement?.matches?.("#app input");
 function paint() {
   if (!v) return;
   document.body.classList.toggle("spin", v.phase === "stage");
-  const full = v.me && (!v.me.photo || (v.me.ready && (v.phase === "vote" || v.phase === "stage")));
-  $("app").className = MODE === "tele" ? "tv" : MODE === "movil" ? `phone${full ? " full" : ""}` : "";
+  const full = (!v.me && !ui.start) || v.me && (!v.me.photo || (v.me.ready && (v.phase === "vote" || v.phase === "stage")));
+  $("app").className = MODE === "tele" ? "tv" : MODE === "movil" ? `phone${full ? " full" : ""}${!v.me && !ui.start ? " hello" : ""}` : "";
   document.body.classList.toggle("istv", MODE === "tele");
+  document.body.classList.toggle("welcome", MODE === "movil" && !v.me && !ui.start);
   const bar = MODE === "movil" ? hostBar() : "";
   if (bar !== lastBar) { $("bar").innerHTML = lastBar = bar; document.body.classList.toggle("hasbar", !!bar); document.body.style.setProperty("--bar", `${$("bar").offsetHeight}px`); }
   if (MODE === "tele") music();
@@ -162,6 +163,9 @@ const revealBox = () => {
 const sure = (a, k, t, ask = "¿Seguro? Toca otra vez") =>
   `<button class="sm" data-a="${a}" data-k="${esc(k)}" data-sure="1">${ui.confirm === a + k ? ask : t}</button>`;
 
+/** Tocadiscos de la bienvenida. */
+const deck = `<svg class="deck" viewBox="0 0 320 236" role="img" aria-label="Un tocadiscos girando"><rect x="8" y="22" width="304" height="206" rx="26" fill="#240410"/><rect x="8" y="22" width="304" height="194" rx="26" fill="#4a1226"/><circle cx="132" cy="120" r="88" fill="#240410"/><g class="disk"><circle cx="132" cy="120" r="83" fill="#16020a"/>${[74, 66, 58, 50, 42].map((n) => `<circle cx="132" cy="120" r="${n}" fill="none" stroke="#3a0a1c" stroke-width="2.5"/>`).join("")}<path d="M132 120 78 57a83 83 0 0 1 30-16zM132 120l54 63a83 83 0 0 1-30 16z" fill="#fff4e6" opacity=".1"/><circle cx="132" cy="120" r="33" fill="#ffc93c"/><text x="132" y="112" text-anchor="middle" font-family="Shrikhand,Georgia,serif" font-size="34" fill="#240410" dy="21">?</text></g><circle cx="132" cy="120" r="3" fill="#fff4e6"/><g class="arm"><path d="M268 62v70l-62 42" fill="none" stroke="#fff4e6" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><rect x="190" y="164" width="26" height="15" rx="4" fill="#ffc93c" transform="rotate(-34 203 171)"/><circle cx="268" cy="60" r="17" fill="#fff4e6"/><circle cx="268" cy="60" r="7" fill="#b4132b"/></g><g class="eq" fill="#ffc93c">${[0, 1, 2, 3].map((n) => `<rect x="${244 + n * 14}" y="168" width="9" height="34" rx="3" style="animation-delay:-${n * 0.37}s"/>`).join("")}</g></svg>`;
+
 // ── móvil: siempre una sola cosa que hacer ──
 const steps = (n) => `<p class="steps" aria-label="Paso ${n} de 4">${["Nombre", "Foto", "Canción", "Secreta"].map((t, i) => `<span class="${i + 1 < n ? "ok" : i + 1 === n ? "on" : ""}">${t}</span>`).join("")}</p>`;
 const picker = (kind) => `<h1>${KINDS[kind].t}</h1><p>${KINDS[kind].d}</p>
@@ -171,10 +175,17 @@ function movil() {
   // En un ordenador, el enlace normal pregunta si esa pantalla es la tele.
   if (!v.me && !ui.player && matchMedia("(min-width:900px) and (pointer:fine)").matches) return `<div class="ask" style="display:grid;gap:22px"><h1>La Canción Secreta</h1><p>¿Qué va a ser esta pantalla?</p><div class="grid"><a class="btn go" href="${esc(link("tele"))}">La tele del juego</a><button class="btn" data-a="player">Un jugador</button></div><p class="muted">Para jugar es mejor el móvil: escanea el QR que sale en la tele.</p></div>`;
   if (!v.me) {
+    if (!ui.start) {
+      const crew = v.players.filter((p) => p.photo);
+      return `<div class="lights" aria-hidden="true">${"<i></i>".repeat(11)}</div>${deck}<h1>La Canción Secreta</h1>
+        <p class="lead">Elige dos canciones. Miente como un profesional. Pilla a los demás.</p>
+        ${crew.length ? `<div class="crew">${crew.slice(-6).map((p) => pic(p.k, "s")).join("")}<span>${esc(list(crew.length > 3 ? [...crew.slice(-2).map((p) => p.name), `${crew.length - 2} más`] : crew.map((p) => p.name)))} ya ${crew.length > 1 ? "están" : "está"} dentro</span></div>` : ""}
+        <button class="go" data-a="start">¡Quiero jugar!</button>`;
+    }
     const free = v.players.filter((p) => !p.phone);
-    return `${steps(1)}<h1>La Canción Secreta</h1>
-    ${free.length ? `<div class="card"><h2>¿Quién eres?</h2><div class="grid">${free.map((p) => `<button class="${ui.confirm === "claim" + p.k ? "on" : ""}" data-a="claim" data-k="${p.k}" data-sure="1">${pic(p.k, "m")}${ui.confirm === "claim" + p.k ? `¿Eres ${esc(p.name)}? Toca otra vez` : esc(p.name)}</button>`).join("")}</div></div>` : ""}
-    <form data-f="name" class="card">${free.length ? "<h2>¿No estás en la lista?</h2>" : ""}<label>¿Cómo te llamas?<input id="name" maxlength="20" autocomplete="given-name"></label><button class="go">Entrar</button></form>
+    return `${steps(1)}<h1>${free.length ? "¿Quién eres?" : "¿Cómo te llamas?"}</h1>
+    ${free.length ? `<div class="card"><p>Toca tu nombre</p><div class="grid">${free.map((p) => `<button class="${ui.confirm === "claim" + p.k ? "on" : ""}" data-a="claim" data-k="${p.k}" data-sure="1">${pic(p.k, "m")}${ui.confirm === "claim" + p.k ? `¿Eres ${esc(p.name)}? Toca otra vez` : esc(p.name)}</button>`).join("")}</div></div>` : ""}
+    <form data-f="name" class="card">${free.length ? "<h2>¿No estás en la lista?</h2>" : ""}<label>Tu nombre<input id="name" maxlength="20" autocomplete="given-name"></label><button class="go">Entrar</button></form>
     ${v.players.length ? `<details><summary>He cambiado de móvil</summary><form data-f="take" class="card"><label>Pide un código a quien organiza<input id="code" maxlength="4" inputmode="numeric" autocomplete="off"></label><button>Recuperar mi sitio</button></form></details>` : ""}`;
   }
   const me = v.me, r = v.round;
@@ -220,20 +231,26 @@ function movil() {
 /** Quien organiza juega como todos; solo tiene, además, el botón que avanza. */
 function hostBar() {
   if (!v.isHost || !v.me?.ready) return "";
-  const r = v.round, m = missing(), cog = `<a href="${esc(link("dj"))}">Ajustes</a>`;
+  if (v.phase === "battle") return `<a class="btn go" href="${esc(link("dj"))}">Llevar la batalla</a>`;
+  const c = control();
+  return `${c.cue}${c.text ? `<p>${c.text}</p>` : ""}${c.main}<div class="row">${c.more}<a href="${esc(link("dj"))}">Panel</a></div>`;
+}
+/** Lo único que hay que tocar en cada momento, con su explicación. */
+function control() {
+  const r = v.round, m = missing();
   const go = (a, t, off) => `<button class="go" data-a="${a}" ${off ? "disabled" : ""}>${t}</button>`;
   const cue = r?.cue && v.phase === "stage" ? `<p class="cue">Pon tú la música: <b>${esc(r.cue.title)}</b>, ${esc(r.cue.artist)}</p>` : "";
-  const next = v.left > 0 ? go("next", `Siguiente canción (quedan ${v.left})`) + sure("end", "", "Acabar ya") : go("end", "Ver quién ha ganado");
-  if (v.phase === "stage") return cue + go("tovote", "Ya han hablado: a votar") + `<div class="row"><button class="sm" data-a="replay">Repetir la música</button>${sure("skip", "", "Saltar canción")}${cog}</div>`;
+  const next = { cue, main: v.left > 0 ? go("next", `Siguiente canción (quedan ${v.left})`) : go("end", "Ver quién ha ganado"), more: v.left > 0 ? sure("end", "", "Acabar ya") : "" };
+  if (v.phase === "stage") return { cue, title: "Están hablando", text: "Cuando los tres hayan contado su historia, abre la votación.", main: go("tovote", "Ya han hablado: a votar"), more: `<button class="sm" data-a="replay">Repetir la música</button>${sure("skip", "", "Saltar canción")}` };
   if (v.phase === "vote") {
     const w = r.voters.filter((k) => !P(k).voted);
-    return `<p>Han votado ${r.votes} de ${r.voters.length}. Se cierra solo cuando voten todos.</p><div class="row">${sure("reveal", "", w.length && w.length < 4 ? `Cerrar sin ${esc(names(w))}` : "Cerrar ya")}${cog}</div>`;
+    return { cue, title: "Están votando", text: `Han votado ${r.votes} de ${r.voters.length}. Se cierra solo cuando voten todos.`, main: "", more: sure("reveal", "", w.length && w.length < 4 ? `Cerrar sin ${esc(names(w))}` : "Cerrar ya") };
   }
-  if (v.phase === "reveal") return next;
-  if (v.phase === "battle") return `<a class="btn go" href="${esc(link("dj"))}">Llevar la batalla</a>`;
-  if (v.phase === "end") return `<div class="row"><button class="sm" data-a="lobby">Seguir jugando</button>${cog}</div>`;
-  if (v.rounds) return next + `<div class="row">${cog}</div>`;
-  return `<p>${v.readyCount < 4 ? `Hacen falta 4 personas listas y hay ${v.readyCount}.` : m.length ? `Listos ${v.readyCount} de ${v.players.length}. Falta: ${esc(names(m.slice(0, 5).map((p) => p.k)))}${m.length > 5 ? "…" : ""}` : `Están los ${v.readyCount} listos.`}</p>${go("next", "Empezar el juego", v.readyCount < 4)}<div class="row">${cog}</div>`;
+  if (v.phase === "reveal") return { ...next, title: `Era de ${esc(nameOf(r.reveal.by))}`, text: "Comentadlo, y cuando queráis, seguid." };
+  if (v.phase === "end") return { cue, title: "Partida terminada", text: "", main: "", more: `<button class="sm" data-a="lobby">Seguir jugando</button>` };
+  if (v.rounds) return { ...next, title: "En pausa", text: `Lleváis ${pl(v.rounds, "canción", "canciones")}.` };
+  const who = m.length ? ` Falta: ${esc(names(m.slice(0, 5).map((p) => p.k)))}${m.length > 5 ? " y más" : ""}.` : "";
+  return { cue, title: v.readyCount < 4 ? "Esperando a la gente" : "Ya podéis empezar", text: `${v.readyCount < 4 ? `Hacen falta 4 personas listas y hay ${v.readyCount}.` : m.length ? `Hay ${v.readyCount} listos de ${v.players.length}.` : `Están los ${v.readyCount} listos.`}${who}`, main: go("next", "Empezar el juego", v.readyCount < 4), more: "" };
 }
 
 // ── buscador de canciones (catálogo de iTunes, con 30 s de audio) ──
@@ -272,20 +289,35 @@ function showResults() {
 }
 
 // ── ajustes de quien organiza ──
-const tools = (p) => `<button class="sm" data-a="photo" data-k="${p.k}">${p.photo ? "Cambiar foto" : "Poner foto"}</button><button class="sm" data-a="minus" data-k="${p.k}" aria-label="Quitar un punto a ${esc(p.name)}">−1</button><button class="sm" data-a="plus" data-k="${p.k}" aria-label="Dar un punto a ${esc(p.name)}">+1</button>${p.phone ? `<button class="sm" data-a="code" data-k="${p.k}">Cambiar de móvil</button>` : ""}${v.phase === "lobby" || v.phase === "end" ? sure("kick", p.k, "Quitar") : ""}`;
-const status = (p) => (p.ready ? "Listo" : !p.phone ? "No ha entrado" : !p.photo ? "Falta la foto" : `Le ${p.songs ? "falta 1 canción" : "faltan 2 canciones"}`);
+const status = (p) => (p.ready ? "Listo" : !p.phone ? "No ha entrado" : !p.photo ? "Le falta la foto" : p.songs ? "Le falta 1 canción" : "Le faltan 2 canciones");
+const fold = (id, title, hint, body) => `<div class="card fold"><button class="head" data-a="fold" data-k="${id}" aria-expanded="${ui.fold === id}"><span><b>${title}</b><small>${hint}</small></span><i aria-hidden="true">${ui.fold === id ? "−" : "+"}</i></button>${ui.fold === id ? body : ""}</div>`;
+function person() {
+  const p = P(ui.person);
+  if (!p) return "";
+  return `<div class="card sheet"><div class="row">${pic(p.k, "m")}<div class="sp"><h2>${esc(p.name)}</h2><p class="muted">${status(p)} · ${pl(p.score, "punto", "puntos")}</p></div><button class="sm" data-a="person" data-k="">Cerrar</button></div>
+    ${p.code ? `<p class="note">Código para su móvil nuevo: ${esc(p.code)}</p>` : ""}
+    <div class="grid"><button data-a="photo" data-k="${p.k}">${p.photo ? "Cambiarle la foto" : "Ponerle foto"}</button>${p.phone ? `<button data-a="code" data-k="${p.k}">Ha cambiado de móvil</button>` : ""}<button data-a="plus" data-k="${p.k}">Dar 1 punto</button><button data-a="minus" data-k="${p.k}">Quitar 1 punto</button></div>
+    ${v.phase === "lobby" || v.phase === "end" ? sure("kick", p.k, "Sacar del juego", `¿Sacar a ${esc(p.name)} y sus canciones? Toca otra vez`) : ""}</div>`;
+}
 function ajustes() {
-  if (!v.isHost) return `<h1>Quién organiza</h1><p>${v.hasHost ? "Ya hay alguien organizando. Si eres tú desde otro móvil, escribe tu PIN." : "Elige un PIN para que solo tú puedas avanzar el juego. Apúntalo por si cambias de móvil."}</p>
+  if (!v.isHost) return `<h1>Panel del organizador</h1><p>${v.hasHost ? "Ya hay alguien organizando. Si eres tú, escribe tu PIN." : "Elige un PIN para que solo tú puedas llevar el juego. Apúntalo por si cambias de móvil."}</p>
     <form data-f="host" class="card"><label>PIN (mínimo 4 cifras)<input id="pin" maxlength="12" inputmode="numeric" autocomplete="off"></label><button class="go">Entrar</button></form>`;
-  return `<h1>Ajustes</h1><a class="btn go" href="${esc(link())}">${v.me ? "Volver a jugar" : "Entrar a jugar yo también"}</a>
-  ${v.phase === "battle" ? battleDj() : ""}
-  <div class="card"><h2>Gente (${v.readyCount} de ${v.players.length} listos)</h2><ul>${v.players.map((p) => `<li class="item"><div class="row">${pic(p.k, "s")}<h3 class="sp">${esc(p.name)}</h3><span class="${p.ready ? "pts" : "muted"}">${status(p)}</span></div>
-      ${p.code ? `<p class="note">Código para su móvil nuevo: ${esc(p.code)}</p>` : ""}<details><summary>Opciones</summary><div class="row">${tools(p)}</div></details></li>`).join("")}</ul>
-    <form data-f="add" class="row"><label class="sp">Añadir nombres a la lista<input id="gname" maxlength="400" autocomplete="off" placeholder="Carmen, Paco, Lucía"></label><button style="align-self:end">Añadir</button></form><p class="muted">Separados por comas. Al entrar, cada persona toca el suyo. Para jugar, cada uno necesita un móvil.</p></div>
-  <div class="card"><h2>Música</h2><p>${v.music === "tele" ? "La pone la tele: suenan 30 segundos de cada canción." : "La pones tú en la mesa: el juego te dice el título en tu móvil cuando toca."}</p><button data-a="music">${v.music === "tele" ? "Prefiero pincharla yo" : "Que la ponga la tele"}</button></div>
-  <div class="card"><h2>Enlaces</h2><p>Para la familia: <a href="${esc(link())}">${esc(link())}</a></p><button data-a="copy">Copiar mensaje para WhatsApp</button><p>Para la tele: <a target="_blank" href="${esc(link("tele"))}">${esc(link("tele"))}</a></p></div>
-  ${v.phase !== "battle" && v.phase !== "stage" && v.phase !== "vote" ? `<div class="card"><h2>Extra: batalla de generaciones</h2><p>Equipos de jóvenes y mayores con pruebas rápidas y pulsador. Aquí la música la pones tú. Marca quién es mayor:</p><div class="names">${v.players.map((p) => `<button class="sm ${p.gen === "mayor" ? "on" : ""}" data-a="gen" data-k="${p.k}" aria-pressed="${p.gen === "mayor"}">${esc(p.name)}</button>`).join("")}</div><div class="grid"><button data-a="teams" data-k="2">Hacer 2 equipos</button><button data-a="teams" data-k="3">Hacer 3 equipos</button></div></div>` : ""}
-  <div class="card"><h2>Otra noche</h2><p>Mismas personas y fotos, puntos a cero y canciones nuevas.</p>${sure("again", "", "Preparar partida nueva", "Se borran canciones y puntos. Toca otra vez")}${sure("wipe", "", "Borrarlo todo", "Se borran personas, fotos y canciones. Toca otra vez")}</div>`;
+  const c = control(), busy = v.phase === "stage" || v.phase === "vote";
+  const first = v.phase === "lobby" && !v.rounds;
+  return `<h1>Panel</h1>
+  ${v.phase === "battle" ? battleDj() : `<div class="card now"><p class="muted">Ahora</p><h2>${c.title}</h2>${c.cue}${c.text ? `<p>${c.text}</p>` : ""}${c.main}${c.more ? `<div class="row">${c.more}</div>` : ""}</div>`}
+  <a class="btn" style="background:var(--deep)" href="${esc(link())}">${v.me?.ready ? "Ir a mi pantalla de jugador" : v.me ? "Terminar mi foto y mis canciones" : "Apuntarme yo también"}</a>
+  ${first ? `<div class="card"><h2>Para empezar</h2><ol class="todo">
+    <li><b>Abre la tele</b><span>En el ordenador del comedor: <a target="_blank" href="${esc(link("tele"))}">${esc(link("tele").replace(/^https?:\/\//, ""))}</a>. Toca «Pantalla completa y sonido».</span></li>
+    <li><b>Que entren todos</b><span>Escanean el QR de la tele. A quien no esté, mándale el enlace.</span><button class="sm" data-a="copy">Copiar mensaje para WhatsApp</button></li>
+    <li><b>Dale a «Empezar el juego»</b><span>Desde ahí, tele y móviles van diciendo qué hacer.</span></li></ol></div>` : ""}
+  <div class="card"><h2>Gente</h2><p class="muted">${v.players.length ? `${v.readyCount} de ${v.players.length} listos. Toca a alguien para ver sus opciones.` : "Todavía no ha entrado nadie."}</p>
+    <div class="faces">${v.players.map((p) => `<button class="${p.ready ? "ok" : ""}" data-a="person" data-k="${p.k}" aria-pressed="${ui.person === p.k}">${pic(p.k, "m")}<b>${esc(p.name)}</b><small>${status(p)}</small></button>`).join("")}</div>${person()}</div>
+  <h2>Más opciones</h2>
+  ${fold("add", "Preparar la lista de nombres", "Cada persona tocará el suyo al entrar", `<form data-f="add"><label>Nombres separados por comas<input id="gname" maxlength="400" autocomplete="off" placeholder="Carmen, Paco, Lucía"></label><button class="go">Añadir a la lista</button></form>`)}
+  ${fold("music", "Quién pone la música", v.music === "tele" ? "Ahora: la tele, sola" : "Ahora: tú, en la mesa", `<p>${v.music === "tele" ? "La tele pone 30 segundos de cada canción. No tienes que hacer nada." : "En cada ronda te sale el título aquí y en tu móvil, y la pinchas tú."}</p><button data-a="music">${v.music === "tele" ? "Prefiero pincharla yo" : "Que la ponga la tele"}</button>`)}
+  ${busy || v.phase === "battle" ? "" : fold("battle", "Batalla de generaciones", "Equipos mezclados, pruebas y pulsador", `<p>Marca quién es de los mayores y la app reparte. Aquí la música la pones tú.</p><div class="names">${v.players.map((p) => `<button class="sm ${p.gen === "mayor" ? "on" : ""}" data-a="gen" data-k="${p.k}" aria-pressed="${p.gen === "mayor"}">${esc(p.name)}</button>`).join("")}</div><div class="grid"><button class="go" data-a="teams" data-k="2">Hacer 2 equipos</button><button data-a="teams" data-k="3">Hacer 3 equipos</button></div>`)}
+  ${busy || v.phase === "battle" ? "" : fold("night", "Partida nueva o borrar", "Para jugar otra noche", `<p>Partida nueva: se quedan las personas y sus fotos, con puntos a cero y canciones por elegir.</p>${sure("again", "", "Preparar partida nueva", "Se borran canciones y puntos. Toca otra vez")}<p>Borrarlo todo: también personas y fotos.</p>${sure("wipe", "", "Borrarlo todo", "Se borra todo. Toca otra vez")}`)}`;
 }
 function battleDj() {
   const b = v.battle, w = buzzer(), T = b && TESTS[b.test];
@@ -368,6 +400,9 @@ document.addEventListener("click", async (e) => {
     if (act({ t: "song", kind, ...s })) { $("q").value = ""; $("q").blur(); found = { q: "", list: null }; ui.edit = null; showResults(); toast("Guardada en secreto"); paint(); top(); }
   } else if (a === "edit") { ui.edit = k; paint(); top(); }
   else if (a === "noedit") { ui.edit = null; paint(); }
+  else if (a === "start") { ui.start = true; paint(); top(); }
+  else if (a === "fold") { ui.fold = ui.fold === k ? null : k; paint(); }
+  else if (a === "person") { ui.person = ui.person === k ? null : k; paint(); document.querySelector(".sheet")?.scrollIntoView({ block: "nearest", behavior: "smooth" }); }
   else if (a === "player") { ui.player = true; paint(); }
   else if (a === "sound") {
     // Un silencio dentro del toque deja desbloqueado este reproductor (Safari lo exige).
