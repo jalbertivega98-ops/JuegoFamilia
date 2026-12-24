@@ -43,7 +43,7 @@ const HITS = 16;
 /** Juegos de texto: dónde está lo que escribió cada uno, si ya ha salido y su mínimo. */
 export const TEXTS = { anecdotas: { field: "story", used: "told", min: 20 }, odios: { field: "hate", used: "hated", min: 6 } };
 /** Cambia con cada versión de las pantallas: las que se queden viejas se recargan. */
-export const VER = 33;
+export const VER = 34;
 /** Años de nacimiento que admite el juego: los que tienen sucesos. */
 export const BORN = [1930, 2023];
 /** Textos: acertar, y ser quien más votos saca. */
@@ -450,7 +450,12 @@ function decide(prev, pid, a) {
       const code = text(a.code, 8);
       const p = code && s.players.find((x) => x.code === code);
       if (!p) return "Ese código no vale";
-      if (me && me !== p) return "Este móvil ya tiene jugador";
+      if (me && me !== p) {
+        // Quien se perdió y se apuntó otra vez de cero: ese jugador vacío sobra.
+        if (s.songs.some((x) => x.by === me.k)) return "Este móvil ya tiene jugador";
+        if (s.round || s.battle) me.pid = null;
+        else s.players = s.players.filter((x) => x !== me);
+      }
       p.pid = pid;
       p.code = null;
       return s;

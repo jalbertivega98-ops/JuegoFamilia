@@ -14,7 +14,7 @@ const link = (m) => {
   return u.href + (m ? (u.search ? "&" : "?") + m : "");
 };
 
-const VER = 33;
+const VER = 34;
 // Al rellenar no se explica para qué es nada: forma parte de la gracia.
 const KINDS = {
   verdad: { t: "Una canción muy tuya", d: "La que te define o te trae un buen recuerdo." },
@@ -86,13 +86,23 @@ function connect() {
     let m;
     try { m = JSON.parse(e.data); } catch { return; }
     if (m.type === "error") toast(m.error);
-    if (m.type === "state" && m.view) { v = m.view; if (v.ver && v.ver !== VER && stale()) return; paint(); }
+    if (m.type === "state" && m.view) { v = m.view; if (v.ver && v.ver !== VER && stale()) return; comeBack(); paint(); }
   };
   s.onclose = () => {
     if (s !== ws) return;
     if (retry > 1) toast("Sin conexión, reintentando…");
     timer = setTimeout(connect, Math.min(5000, 400 * 2 ** retry++));
   };
+}
+/** Quien escanea el QR que le enseña quien organiza (?c=…) recupera su sitio sin escribir nada. */
+let ticket = MODE === "movil" ? qs.get("c") : null, back = false;
+function comeBack() {
+  if (ticket) {
+    const code = ticket;
+    ticket = null; back = true;
+    history.replaceState(null, "", link());
+    if (v.players.length) act({ t: "take", code });
+  } else if (back && v.me) { back = false; toast(`¡Hola otra vez, ${v.me.name}!`); }
 }
 /** Esta pantalla es de otra versión: se recarga, como mucho una vez cada 15 s. */
 function stale() {
@@ -601,8 +611,8 @@ function person() {
   const p = P(ui.person);
   if (!p) return "";
   return `<div class="card sheet"><div class="row">${pic(p.k, "m")}<div class="sp"><h2>${esc(p.name)}</h2><p class="muted">${status(p)} · ${pl(p.score, "punto", "puntos")}</p></div><button class="sm" data-a="person" data-k="">Cerrar</button></div>
-    ${p.code ? `<p class="note">Código para su móvil nuevo: ${esc(p.code)}</p>` : ""}
-    <div class="grid"><button data-a="photo" data-k="${p.k}">${p.photo ? "Cambiarle la foto" : "Ponerle foto"}</button>${p.phone ? `<button data-a="code" data-k="${p.k}">Ha cambiado de móvil</button>` : ""}<button data-a="plus" data-k="${p.k}">Dar 1 punto</button><button data-a="minus" data-k="${p.k}">Quitar 1 punto</button></div>
+    ${p.code ? `<div class="again"><h3>Que ${esc(p.name)} escanee esto con su móvil</h3>${qr(link("c=" + p.code), `Código QR para que vuelva a entrar ${p.name}`)}<p class="muted">Entra directamente, con su foto, sus canciones y sus puntos. Solo sirve una vez. Si no puede escanear: «He cambiado de móvil» y el código <b>${esc(p.code)}</b>.</p></div>` : ui.code === p.k ? `<p class="note">Listo, ${esc(p.name)} ya está dentro.</p>` : ""}
+    <div class="grid"><button data-a="photo" data-k="${p.k}">${p.photo ? "Cambiarle la foto" : "Ponerle foto"}</button><button data-a="code" data-k="${p.k}">${p.code ? "Hacer otro QR" : p.phone ? "Volver a enlazar su móvil" : "Enlazar su móvil"}</button><button data-a="plus" data-k="${p.k}">Dar 1 punto</button><button data-a="minus" data-k="${p.k}">Quitar 1 punto</button></div>
     ${v.phase === "lobby" || v.phase === "end" ? sure("kick", p.k, "Sacar del juego", `¿Sacar a ${esc(p.name)} y sus canciones? Toca otra vez`) : ""}</div>`;
 }
 function ajustes() {
@@ -636,15 +646,15 @@ const clock = (secs) => {
 // Solo se anima la cara que acaba de votar, no todas en cada voto.
 let shown = new Set();
 const fresh = (k) => { const id = `${v.rounds}-${k}`, is = !shown.has(id); shown.add(id); return is ? "new" : ""; };
-let qrSvg;
-function qr() {
-  if (!qrSvg) {
+const qrs = {};
+function qr(url = link(), label = "Código QR para entrar al juego") {
+  if (!qrs[url]) {
     const c = qrcode(0, "M");
-    c.addData(link());
+    c.addData(url);
     c.make();
-    qrSvg = c.createSvgTag({ cellSize: 8, margin: 16, scalable: true });
+    qrs[url] = c.createSvgTag({ cellSize: 8, margin: 16, scalable: true });
   }
-  return `<div class="qr" role="img" aria-label="Código QR para entrar al juego">${qrSvg}</div>`;
+  return `<div class="qr" role="img" aria-label="${esc(label)}">${qrs[url]}</div>`;
 }
 const flow = (n) => `<p class="flow">${[isTale() ? "Contar" : "Escuchar y hablar", "Votar", "Descubrir"].map((t, i) => `<span class="${i === n ? "on" : ""}">${t}</span>`).join("")}</p>`;
 function tele() {
@@ -1040,7 +1050,7 @@ document.addEventListener("click", async (e) => {
     ui.sound = true; nowKey = ""; mood = ""; paint();
   } else if (a === "plus" || a === "minus") act({ t: "points", k, d: a === "plus" ? 1 : -1 });
   else if (a === "photo" || a === "selfie") choosePhoto(k, a === "selfie");
-  else if (a === "code") act({ t: "code", k, code: String(1000 + rand(9000)) });
+  else if (a === "code") { ui.code = k; act({ t: "code", k, code: String(1000 + rand(9000)) }); }
   else if (a === "copy") {
     try { await navigator.clipboard.writeText(`¡Este año jugamos a La Canción Secreta! Entra, hazte un selfie y rellena lo que te pide. No le cuentes a nadie lo que pones: ${link()}`); toast("Copiado"); }
     catch { toast("No se ha podido copiar"); }
