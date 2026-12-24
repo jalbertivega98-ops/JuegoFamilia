@@ -14,7 +14,7 @@ const link = (m) => {
   return u.href + (m ? (u.search ? "&" : "?") + m : "");
 };
 
-const VER = 30;
+const VER = 31;
 // Al rellenar no se explica para qué es nada: forma parte de la gracia.
 const KINDS = {
   verdad: { t: "Una canción muy tuya", d: "La que te define o te trae un buen recuerdo." },
@@ -60,7 +60,7 @@ const hush = `<div class="card"><h2>Clasificación</h2><p>Secreta hasta el final
 const TEAMS = ["Los Turrones", "Los Polvorones", "Los Mazapanes"];
 const ERAS = { 60: "Años 60", 70: "Años 70", 80: "Años 80", 90: "Años 90", "00": "Años 2000", 10: "Años 2010", 20: "Años 2020" };
 // La fiesta: sale en la portada, en la tele y en el final.
-const PARTY = { title: "La Canción Secreta de los Vega", when: "Nochebuena, 24 de diciembre", crown: "La corona de los Vega" };
+const PARTY = { title: "La Canción Secreta de los Vega", when: "Nochebuena, 24 de diciembre", crown: "La corona de los Vega", host: "Joel", hi: "Bienvenidos a mi casa. Hoy pongo yo la música… y vosotros, la vergüenza." };
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const pl = (n, one, many) => `${n} ${n === 1 ? one : many}`;
@@ -179,6 +179,10 @@ const pic = (k, c = "") => {
   if (!p) return "";
   return p.photo ? `<img class="pic ${c}" alt="" src="/foto/${encodeURIComponent(room)}/${p.k}?${p.photo}">` : `<span class="pic ${c}" aria-hidden="true">${esc([...p.name][0]).toUpperCase()}</span>`;
 };
+// Quien invita: su selfie sale en cuanto se apunta con ese nombre.
+const plain = (s) => String(s).normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().toLowerCase().split(/\s+/)[0];
+const host = () => v.players.find((p) => p.photo && plain(p.name) === plain(PARTY.host));
+const hostPic = () => (host() ? pic(host().k, "m") : `<span class="pic m" aria-hidden="true">${PARTY.host[0]}</span>`);
 const songCard = (s) => `<div class="song">${s.art ? `<img alt="" src="${esc(s.art)}">` : `<i class="disc"></i>`}<div><b>${esc(s.title)}</b><span>${esc(s.artist)}</span></div></div>`;
 const sorted = () => [...v.players].filter((p) => p.done || v.rounds && p.score !== 10).sort((a, b) => b.score - a.score || a.name.localeCompare(b.name, "es"));
 const rank = (n = 99) => `<ol class="rank ${MODE === "tele" && Math.min(n, sorted().length) > 7 ? "two" : ""}">${sorted().slice(0, n).map((p) => {
@@ -434,7 +438,8 @@ function movil() {
   if (!v.me) {
     if (!ui.start) {
       const crew = v.players.filter((p) => p.photo);
-      return `<div class="lights" aria-hidden="true">${"<i></i>".repeat(11)}</div>${deck}<p class="when">${PARTY.when}</p><h1>${PARTY.title}</h1>
+      return `${confetti()}<div class="lights" aria-hidden="true">${"<i></i>".repeat(11)}</div>${deck}<p class="when">${PARTY.when}</p><h1>${PARTY.title}</h1>
+        <div class="host">${hostPic()}<p><b>Soy ${PARTY.host}</b>${PARTY.hi}</p></div>
         <p class="lead">Un selfie, dos canciones y dos confesiones. Lo demás, ya lo verás.</p>
         ${crew.length ? `<div class="crew">${crew.slice(-6).map((p) => pic(p.k, "s")).join("")}<span>${esc(list(crew.length > 3 ? [...crew.slice(-2).map((p) => p.name), `${crew.length - 2} más`] : crew.map((p) => p.name)))} ya ${crew.length > 1 ? "están" : "está"} dentro</span></div>` : ""}
         <button class="go" data-a="start">¡Quiero jugar!</button>`;
@@ -681,6 +686,7 @@ function tele() {
   }
   const crew = v.players.filter((p) => p.phone);
   return `<div class="lights" aria-hidden="true">${"<i></i>".repeat(25)}</div><section><p class="when">${PARTY.when}</p><h1>${PARTY.title}</h1><p>${v.rounds ? "¿Llegas ahora? Escanea y entra." : "Escanea con la cámara del móvil: un selfie, dos canciones y dos confesiones. ¡Que nadie vea lo que pones!"}</p>
+    <p class="by">${hostPic()}<span>Os invita <b>${PARTY.host}</b></span></p>
     ${crew.length ? `<p class="pts">${pl(v.readyCount, "persona lista", "personas listas")} de ${crew.length}</p><div class="names">${crew.map((p) => `<span class="${p.ready ? "on" : ""}">${pic(p.k, "s")}${esc(p.name)}</span>`).join("")}</div>` : ""}</section>
     <section>${qr()}<p class="url">${esc(link().replace(/^https?:\/\/|\/$/g, ""))}</p></section>`;
 }
