@@ -14,7 +14,7 @@ const link = (m) => {
   return u.href + (m ? (u.search ? "&" : "?") + m : "");
 };
 
-const VER = 31;
+const VER = 32;
 // Al rellenar no se explica para qué es nada: forma parte de la gracia.
 const KINDS = {
   verdad: { t: "Una canción muy tuya", d: "La que te define o te trae un buen recuerdo." },
@@ -60,7 +60,7 @@ const hush = `<div class="card"><h2>Clasificación</h2><p>Secreta hasta el final
 const TEAMS = ["Los Turrones", "Los Polvorones", "Los Mazapanes"];
 const ERAS = { 60: "Años 60", 70: "Años 70", 80: "Años 80", 90: "Años 90", "00": "Años 2000", 10: "Años 2010", 20: "Años 2020" };
 // La fiesta: sale en la portada, en la tele y en el final.
-const PARTY = { title: "La Canción Secreta de los Vega", when: "Nochebuena, 24 de diciembre", crown: "La corona de los Vega", host: "Joel", hi: "Bienvenidos a mi casa. Hoy pongo yo la música… y vosotros, la vergüenza." };
+const PARTY = { title: "La Canción Secreta de los Vega", when: "Nochebuena, 24 de diciembre", crown: "La corona de los Vega", host: "Joel", hi: "Soy Joel. Hoy yo pongo la música… y vosotros, la vergüenza." };
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const pl = (n, one, many) => `${n} ${n === 1 ? one : many}`;
@@ -179,10 +179,8 @@ const pic = (k, c = "") => {
   if (!p) return "";
   return p.photo ? `<img class="pic ${c}" alt="" src="/foto/${encodeURIComponent(room)}/${p.k}?${p.photo}">` : `<span class="pic ${c}" aria-hidden="true">${esc([...p.name][0]).toUpperCase()}</span>`;
 };
-// Quien invita: su selfie sale en cuanto se apunta con ese nombre.
-const plain = (s) => String(s).normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().toLowerCase().split(/\s+/)[0];
-const host = () => v.players.find((p) => p.photo && plain(p.name) === plain(PARTY.host));
-const hostPic = () => (host() ? pic(host().k, "m") : `<span class="pic m" aria-hidden="true">${PARTY.host[0]}</span>`);
+// Quien invita recibe a la gente con su foto.
+const hostPic = () => `<img class="pic m" alt="" src="/joel.avif">`;
 const songCard = (s) => `<div class="song">${s.art ? `<img alt="" src="${esc(s.art)}">` : `<i class="disc"></i>`}<div><b>${esc(s.title)}</b><span>${esc(s.artist)}</span></div></div>`;
 const sorted = () => [...v.players].filter((p) => p.done || v.rounds && p.score !== 10).sort((a, b) => b.score - a.score || a.name.localeCompare(b.name, "es"));
 const rank = (n = 99) => `<ol class="rank ${MODE === "tele" && Math.min(n, sorted().length) > 7 ? "two" : ""}">${sorted().slice(0, n).map((p) => {
@@ -235,7 +233,7 @@ const sure = (a, k, t, ask = "¿Seguro? Toca otra vez") =>
   `<button class="sm" data-a="${a}" data-k="${esc(k)}" data-sure="1">${ui.confirm === a + k ? ask : t}</button>`;
 
 /** Tocadiscos de la bienvenida. */
-const deck = `<svg class="deck" viewBox="0 0 320 236" role="img" aria-label="Un tocadiscos girando"><rect x="8" y="22" width="304" height="206" rx="26" fill="#240410"/><rect x="8" y="22" width="304" height="194" rx="26" fill="#4a1226"/><circle cx="132" cy="120" r="88" fill="#240410"/><g class="disk"><circle cx="132" cy="120" r="83" fill="#16020a"/>${[74, 66, 58, 50, 42].map((n) => `<circle cx="132" cy="120" r="${n}" fill="none" stroke="#3a0a1c" stroke-width="2.5"/>`).join("")}<path d="M132 120 78 57a83 83 0 0 1 30-16zM132 120l54 63a83 83 0 0 1-30 16z" fill="#fff4e6" opacity=".1"/><circle cx="132" cy="120" r="33" fill="#ffc93c"/><text x="132" y="112" text-anchor="middle" font-family="Shrikhand,Georgia,serif" font-size="34" fill="#240410" dy="21">?</text></g><circle cx="132" cy="120" r="3" fill="#fff4e6"/><g class="arm"><path d="M268 62v70l-62 42" fill="none" stroke="#fff4e6" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><rect x="190" y="164" width="26" height="15" rx="4" fill="#ffc93c" transform="rotate(-34 203 171)"/><circle cx="268" cy="60" r="17" fill="#fff4e6"/><circle cx="268" cy="60" r="7" fill="#b4132b"/></g><g class="eq" fill="#ffc93c">${[0, 1, 2, 3].map((n) => `<rect x="${244 + n * 14}" y="168" width="9" height="34" rx="3" style="animation-delay:-${n * 0.37}s"/>`).join("")}</g></svg>`;
+const deck = `<svg class="deck" viewBox="0 0 320 236" role="img" aria-label="Un tocadiscos girando"><rect x="8" y="22" width="304" height="206" rx="26" fill="#240410"/><rect x="8" y="22" width="304" height="194" rx="26" fill="#4a1226"/><circle cx="132" cy="120" r="88" fill="#240410"/><g class="disk"><circle cx="132" cy="120" r="83" fill="#16020a"/>${[74, 66, 58, 50, 42].map((n) => `<circle cx="132" cy="120" r="${n}" fill="none" stroke="#3a0a1c" stroke-width="2.5"/>`).join("")}<path d="M132 120 78 57a83 83 0 0 1 30-16zM132 120l54 63a83 83 0 0 1-30 16z" fill="#fff4e6" opacity=".1"/><circle cx="132" cy="120" r="57" fill="#ffc93c"/><clipPath id="face"><circle cx="132" cy="120" r="53"/></clipPath><image href="/joel.avif" x="79" y="67" width="106" height="106" clip-path="url(#face)"/></g><g class="arm"><path d="M268 62v70l-62 42" fill="none" stroke="#fff4e6" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><rect x="190" y="164" width="26" height="15" rx="4" fill="#ffc93c" transform="rotate(-34 203 171)"/><circle cx="268" cy="60" r="17" fill="#fff4e6"/><circle cx="268" cy="60" r="7" fill="#b4132b"/></g><g class="eq" fill="#ffc93c">${[0, 1, 2, 3].map((n) => `<rect x="${244 + n * 14}" y="168" width="9" height="34" rx="3" style="animation-delay:-${n * 0.37}s"/>`).join("")}</g></svg>`;
 
 // ── móvil: siempre una sola cosa que hacer ──
 const steps = (n) => `<div class="steps"><p>Paso ${n} de 7</p><div aria-hidden="true">${"<i></i>".repeat(7).replace(/<i>/g, (m, at) => (at / 7 < n ? '<i class="on">' : m))}</div></div>`;
@@ -438,11 +436,10 @@ function movil() {
   if (!v.me) {
     if (!ui.start) {
       const crew = v.players.filter((p) => p.photo);
-      return `${confetti()}<div class="lights" aria-hidden="true">${"<i></i>".repeat(11)}</div>${deck}<p class="when">${PARTY.when}</p><h1>${PARTY.title}</h1>
-        <div class="host">${hostPic()}<p><b>Soy ${PARTY.host}</b>${PARTY.hi}</p></div>
+      return `${confetti()}<div class="lights" aria-hidden="true">${"<i></i>".repeat(11)}</div>${deck}<div class="host"><b>¡Feliz Navidad, familia!</b>${PARTY.hi}</div><p class="when">${PARTY.when}</p><h1>${PARTY.title}</h1>
         <p class="lead">Un selfie, dos canciones y dos confesiones. Lo demás, ya lo verás.</p>
         ${crew.length ? `<div class="crew">${crew.slice(-6).map((p) => pic(p.k, "s")).join("")}<span>${esc(list(crew.length > 3 ? [...crew.slice(-2).map((p) => p.name), `${crew.length - 2} más`] : crew.map((p) => p.name)))} ya ${crew.length > 1 ? "están" : "está"} dentro</span></div>` : ""}
-        <button class="go" data-a="start">¡Quiero jugar!</button>`;
+        <button class="go" data-a="start">¡Quiero jugar!</button><p class="made">Diseñado y programado por ${PARTY.host}</p>`;
     }
     const free = v.players.filter((p) => !p.phone);
     return `${steps(1)}<h1>${free.length ? "¿Quién eres?" : "¿Cómo te llamas?"}</h1>
@@ -686,7 +683,7 @@ function tele() {
   }
   const crew = v.players.filter((p) => p.phone);
   return `<div class="lights" aria-hidden="true">${"<i></i>".repeat(25)}</div><section><p class="when">${PARTY.when}</p><h1>${PARTY.title}</h1><p>${v.rounds ? "¿Llegas ahora? Escanea y entra." : "Escanea con la cámara del móvil: un selfie, dos canciones y dos confesiones. ¡Que nadie vea lo que pones!"}</p>
-    <p class="by">${hostPic()}<span>Os invita <b>${PARTY.host}</b></span></p>
+    <p class="by">${hostPic()}<span><b>¡Feliz Navidad!</b> Os invita ${PARTY.host}</span></p>
     ${crew.length ? `<p class="pts">${pl(v.readyCount, "persona lista", "personas listas")} de ${crew.length}</p><div class="names">${crew.map((p) => `<span class="${p.ready ? "on" : ""}">${pic(p.k, "s")}${esc(p.name)}</span>`).join("")}</div>` : ""}</section>
     <section>${qr()}<p class="url">${esc(link().replace(/^https?:\/\/|\/$/g, ""))}</p></section>`;
 }
