@@ -14,7 +14,7 @@ const link = (m) => {
   return u.href + (m ? (u.search ? "&" : "?") + m : "");
 };
 
-const VER = 26;
+const VER = 27;
 // Al rellenar no se explica para qué es nada: forma parte de la gracia.
 const KINDS = {
   verdad: { t: "Una canción muy tuya", d: "La que te define o te trae un buen recuerdo." },
@@ -730,6 +730,53 @@ function fanfare() {
   const t = ac.currentTime + 0.1;
   [[60, 0], [64, 0.13], [67, 0.26], [72, 0.4]].forEach(([m, d]) => { for (const [up, type] of [[0, "sawtooth"], [7, "triangle"]]) note(ac.destination, hz(m + up), t + d, d === 0.4 ? 1.1 : 0.22, type, 0.09); });
 }
+/**
+ * Mientras entra la gente y entre juegos suenan éxitos de verdad: 25 segundos de cada
+ * uno, en orden al azar y sin repetir hasta que salgan todos. Fichas de Apple Music.
+ */
+const PARTY_MIX = [734819808, 1620245427, 872478306, 602283738, 1441165136, 266602664, 1440820267, 1422648821, 1445668462, 1443339597, 504994461, 1456446747, 1442990560, 6781079518, 294731789, 1837962046, 1503131354, 654758721, 1559885440, 284093050, 726347452, 131366934, 1559885446, 422022735, 380907765, 273048789, 1794889306, 795192833, 193084947, 840431935, 1624945512, 254685026, 726298588, 192821659, 158401743, 1437353056, 1731384547, 120152901, 187429633, 283567164, 1387976211, 1691073574, 1440785264, 1786000124, 509169228, 1122773680, 162308851, 699851704, 283078356, 1440781761, 674461056, 668743167, 1565492209, 1634604169, 1234665881, 956024318, 863835363, 636968288, 1551179407, 1601265805, 1594923437, 1595612157];
+const tape = new Audio();
+let mixing = 0, mixOn = false, mixOff = false, misses = 0, queue = [], gliding, nextMix;
+function glide(to, ms, then) {
+  clearInterval(gliding);
+  const from = tape.volume, t0 = Date.now();
+  gliding = setInterval(() => {
+    const k = Math.min(1, (Date.now() - t0) / ms);
+    tape.volume = from + (to - from) * k;
+    if (k === 1) { clearInterval(gliding); then?.(); }
+  }, 40);
+}
+function mix() {
+  const me = ++mixing;
+  mixOn = true;
+  const fail = () => {
+    if (++misses < 3) return turn();
+    // Sin internet o sin catálogo: vuelven los villancicos de la propia app.
+    mixOff = true; mood = null; stopMix(); ambient();
+  };
+  const turn = async () => {
+    if (!queue.length) queue = shuffle(PARTY_MIX);
+    const x = await load(queue.shift());
+    if (me !== mixing) return;
+    if (!x) return fail();
+    tape.src = x.src;
+    tape.volume = 0;
+    try { await tape.play(); } catch { return me === mixing ? fail() : undefined; }
+    if (me !== mixing) { if (!mixOn) tape.pause(); return; }
+    misses = 0;
+    glide(0.55, 1500);
+    if (queue.length) load(queue[0]);
+    nextMix = setTimeout(() => glide(0, 1200, turn), 23800);
+  };
+  turn();
+}
+function stopMix() {
+  if (!mixOn) return;
+  mixing++;
+  mixOn = false;
+  clearTimeout(nextMix);
+  glide(0, 1800, () => tape.pause());
+}
 /** Volumen actual de un fondo, también si aún estaba subiendo. */
 const level = (g) => Math.min(1, (ac.currentTime - g.from) / g.rise);
 function ambient() {
@@ -749,7 +796,9 @@ function ambient() {
     old.gain.linearRampToValueAtTime(0, now + down);
     setTimeout(() => old.disconnect(), (down + 0.2) * 1000);
   }
+  if (want !== "lobby") stopMix();
   if (!want) { out = null; return; }
+  if (want === "lobby" && !mixOff) { out = null; return mix(); }
   const to = (out = ac.createGain()), rise = want === "vote" ? 2 : 5;
   Object.assign(to, { from: now, rise });
   to.gain.setValueAtTime(0, now);
