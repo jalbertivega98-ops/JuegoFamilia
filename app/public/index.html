@@ -103,6 +103,11 @@ textarea{font:400 18px/1.45 Outfit,system-ui,sans-serif}blockquote{margin:0;back
 .polls>*{position:relative}.mini{display:flex;justify-content:center;align-items:center;min-height:24px}.mini .pic{width:24px;height:24px;margin-left:-7px;border:2px solid var(--gold)}.mini .pic:first-child{margin-left:0}.mini span.pic{font-size:12px}.mini i{white-space:nowrap;font-style:normal;font-weight:700;font-size:13px;margin-left:3px}.count{position:absolute;top:4px;right:4px;font-style:normal;font-weight:800;font-size:15px;line-height:24px;min-width:24px;text-align:center;border-radius:12px;background:var(--gold);color:var(--ink)}.near{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center}.near span{display:inline-flex;gap:6px;align-items:center;font-weight:600}
 /* la mesa de la familia, muy suave, detrás de la pantalla de espera. La foto no está en este repositorio. */
 body.istv::before{content:"";position:fixed;inset:-24px;z-index:-1;background:linear-gradient(#b4132bb0,#8c0d22c4),url(/fondo.avif) center/cover;filter:blur(3px);opacity:0;transition:opacity 1.2s;pointer-events:none}body.istv{background:none}html:has(body.istv){background:var(--red)}body.mesa::before{opacity:1}
+.souvenir img{width:100%;border-radius:14px;display:block}
+/* quienes acaban de ganar puntos saltan un momento en la tele, con una estrella detrás */
+#stars{position:fixed;inset:auto 0 0;z-index:6;display:flex;justify-content:center;gap:2.6vw;padding:9vh 3vw 4vh;font-size:1.5vw;pointer-events:none;background:linear-gradient(#24041000,#240410e6 45%);animation:starsin .4s both}#stars[hidden]{display:none}
+#stars div{position:relative;display:grid;justify-items:center;text-align:center;font-weight:800;animation:starpop .7s var(--d,0s) cubic-bezier(.3,1.6,.5,1) both,staroff .5s 2.9s forwards}#stars .pic{width:7.4em;height:7.4em;font-size:1em;border:.3em solid var(--gold);z-index:1}#stars i{position:absolute;left:50%;top:3.7em;width:12.5em;height:12.5em;margin:-6.25em;background:var(--gold);clip-path:polygon(50% 0,60% 25%,85% 15%,75% 40%,100% 50%,75% 60%,85% 85%,60% 75%,50% 100%,40% 75%,15% 85%,25% 60%,0 50%,25% 40%,15% 15%,40% 25%);opacity:.9;animation:t 9s linear infinite}#stars b{font:400 2.7em/1 Shrikhand,Georgia,serif;color:var(--cream);background:var(--red);border-radius:.5em;padding:.12em .4em .2em;z-index:2;margin-top:-.55em}#stars span:not(.pic){z-index:2;font-size:1.25em}
+@keyframes starpop{from{transform:translateY(60%) scale(.2) rotate(-14deg);opacity:0}}@keyframes staroff{to{opacity:0}}@keyframes starsin{from{opacity:0}}
 /* bienvenida */
 .hello{justify-items:center;text-align:center;overflow:hidden;gap:min(24px,2.6vh)!important}.phone.hello h1{font-size:clamp(33px,min(11.5vw,6.3vh),54px)}.hello .lead{line-height:1.35}.hello .deck{width:min(92%,31vh*1.36,360px);height:auto;filter:drop-shadow(0 16px 0 #7d0a1e)}
 .hello .disk{transform-origin:132px 120px;animation:t 4s linear infinite}.hello .arm{transform-origin:268px 60px;animation:arm 5s ease-in-out infinite alternate}@keyframes arm{from{rotate:-1.5deg}to{rotate:3deg}}
@@ -162,6 +167,7 @@ body.istv::before{content:"";position:fixed;inset:-24px;z-index:-1;background:li
 <div class="vinyl" aria-hidden="true"></div>
 <input type="file" id="file" accept="image/*" hidden aria-label="Elegir foto">
 <dialog id="crop" aria-labelledby="cropname"><h2 id="cropname"></h2><p>Arrastra la foto y acércala hasta que se vea bien la cara.</p><canvas id="cv" width="320" height="320"></canvas><label>Acercar<input type="range" id="zoom" min="1" max="10" step="0.05" value="1"></label><button class="go" id="cropok">Guardar foto</button><button id="cropno">Cancelar</button></dialog>
+<div id="stars" aria-hidden="true" hidden></div>
 <div id="toast" role="status"></div>
 <script src="/qr.js"></script>
 <script type="module" src="/client.js"></script>

@@ -408,6 +408,12 @@ describe("la noche entera", () => {
       expect(s.count.batalla).toBe(16);
       expect(go("a", { t: "next", now }).ok).toBe(false);
       expect(go("a", { t: "end" }).ok).toBe(true);
+      // Cada uno se lleva su foto: título propio (salvo empate en cabeza) y datos suyos.
+      const mine = [...ids].map((p) => (logic.viewFor(s, p) as any).end.mine);
+      expect(mine.every((m) => m.title && m.of === n && m.place >= 1)).toBe(true);
+      const ids2 = mine.map((m) => m.title.id).filter((x) => x !== "rey" && !x.startsWith("resto"));
+      expect(new Set(ids2).size).toBe(ids2.length);
+      expect((logic.viewFor(s, "nadie") as any).end.mine).toBeNull();
     }
   });
 });

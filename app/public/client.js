@@ -14,7 +14,7 @@ const link = (m) => {
   return u.href + (m ? (u.search ? "&" : "?") + m : "");
 };
 
-const VER = 28;
+const VER = 29;
 // Al rellenar no se explica para qué es nada: forma parte de la gracia.
 const KINDS = {
   verdad: { t: "Una canción muy tuya", d: "La que te define o te trae un buen recuerdo." },
@@ -140,7 +140,7 @@ function paint() {
   document.body.classList.toggle("welcome", MODE === "movil" && !v.me && !ui.start);
   const bar = MODE === "movil" ? hostBar() : "";
   if (bar !== lastBar) { $("bar").innerHTML = lastBar = bar; document.body.classList.toggle("hasbar", !!bar); document.body.style.setProperty("--bar", `${$("bar").offsetHeight}px`); }
-  if (MODE === "tele") { $("gate").hidden = ui.sound; music(); }
+  if (MODE === "tele") { $("gate").hidden = ui.sound; music(); cheer(); }
   const sig = JSON.stringify([v.me, v.mySongs, v.phase, v.isHost, ui]);
   const html = MODE === "dj" ? ajustes() : MODE === "tele" ? tele() : movil();
   if (html === last) return;
@@ -270,6 +270,164 @@ function recap() {
   ].filter(Boolean).join("");
 }
 
+// ── la foto de recuerdo ──
+// Título y chiste de cada premio. `n` es la cifra que se lo ha dado.
+const JOKES = {
+  rey: ["Leyenda de los Vega", (n) => `Ha ganado con ${pl(n, "punto", "puntos")}. Mañana no habrá quien le aguante.`],
+  farol: ["Farolillo rojo", () => "Alguien tenía que quedar el último. Gracias por el sacrificio."],
+  bien: ["La voz del comedor", (n) => `Clavó ${pl(n, "canción", "canciones")}. Que alguien llame a Rosalía.`],
+  mal: ["Karaoke ilegal", (n) => `Destrozó ${pl(n, "canción", "canciones")}. Los vecinos ya han llamado.`],
+  casino: ["Ruina en el casino", (n) => `Se dejó ${pl(n, "punto", "puntos")} apostando. No le deis el aguinaldo.`],
+  poker: ["Cara de póker", (n) => `Engañó ${pl(n, "vez", "veces")} a su propia familia. En Nochebuena. Y sonriendo.`],
+  turbo: ["Dedo turbo", (n) => `Acertó antes que nadie ${pl(n, "vez", "veces")}. Pensar es de cobardes.`],
+  cni: ["Agente del CNI", (n) => `Acertó ${pl(n, "vez", "veces")}. Lo sabe todo de todos. Cuidado.`],
+  fijo: ["Obsesión fatal", (n, who) => `Votó ${pl(n, "vez", "veces")} a ${who}. Esto hay que hablarlo.`],
+  culpa: ["Culpable de todo", (n) => `Le señalaron ${pl(n, "vez", "veces")} sin haber hecho nada. Tiene cara de culpable.`],
+  suerte: ["Suerte sospechosa", (n) => `Ganó ${pl(n, "punto", "puntos")} arriesgando. Que compre El Niño.`],
+  brujula: ["Brújula rota", (n) => `Falló ${pl(n, "voto", "votos")}. ¿Seguro que conoce a esta gente?`],
+  resto0: ["Vino por las gambas", () => "El juego, bien. Pero las gambas, mejor."],
+  resto1: ["Modo avión", () => "Estuvo toda la noche. O eso dicen los testigos."],
+  resto2: ["Perfil bajo", () => "Ni primero ni último: la táctica de quien no quiere fregar."],
+  resto3: ["Suplente de lujo", () => "Calentó en la banda hasta los turrones."],
+  resto4: ["Infiltrado en la cena", () => "Nadie sabe muy bien qué hizo, pero cenó de maravilla."],
+  resto5: ["Aplaudir también cuenta", () => "No ganó, pero animó más que las burbujas."],
+};
+/**
+ * Lo que ha pasado, con guasa. Salen como mucho cuatro cosas y ninguna repite el título.
+ * Cada chiste tiene varias versiones, y a cada persona le toca una y en otro orden, para
+ * que al comparar las fotos no sean todas iguales.
+ */
+function gossip(m) {
+  const id = m.title?.id, pct = m.votes ? m.hits / m.votes : 0, g = Object.entries(m.pts).filter(([k]) => GAMES[k]).sort((a, b) => b[1] - a[1]);
+  const [star] = g, flop = g.at(-1), d = v.end.dance, seed = +String(v.me.k).slice(1) || 0;
+  const who = (x) => nameOf(x[0]), one = (...l) => l[seed % l.length];
+  const jokes = [
+    m.crush && m.crush[1] > 1 && id !== "fijo" && P(m.crush[0]) && `Votó ${m.crush[1]} veces a ${who(m.crush)}. ` + one("¿Algo que contarnos?", "Eso ya es personal.", "Que alguien le quite el móvil."),
+    m.votes > 0 && id !== "cni" && id !== "brujula" && `Acertó ${m.hits} de ${pl(m.votes, "voto", "votos")}. ` + (pct < 0.25 ? one("Una moneda al aire lo hacía mejor.", "¿Es de esta familia?", "Votó con los ojos cerrados.") : pct < 0.5 ? one("Ni bien ni mal: como el turrón de fruta.", "Aprobado raspado, como en el cole.", "Se puede mejorar.") : one("Aquí alguien ha hecho trampas.", "Que le registren el móvil.", "Da un poco de miedo.")),
+    m.fan && m.fan[1] > 1 && P(m.fan[0]) && `${who(m.fan)} le votó ${m.fan[1]} veces. ` + one("No se fía ni para pasar el pan.", "Hay tema pendiente entre estos dos.", "En el amigo invisible, cuidado."),
+    m.burn > 1 && id !== "casino" && `Perdió ${m.burn} puntos apostando. ` + one("Como la lotería, pero más rápido.", "Que nadie le deje la tarjeta.", "La casa siempre gana."),
+    m.bad > 0 && id !== "mal" && `Cantó mal ${pl(m.bad, "canción", "canciones")}. ` + one("El disco ha pedido perdón.", "El perro del vecino aún aúlla.", "Shazam no la reconoció."),
+    m.good > 0 && id !== "bien" && `Cantó bien ${pl(m.good, "canción", "canciones")}. ` + one("La ducha ha dado sus frutos.", "Ya puede ir a La Voz.", "Fue el cava."),
+    m.fooled > 2 && id !== "poker" && `Coló ${m.fooled} mentiras. ` + one("En Nochebuena. Qué bonito.", "Los Reyes Magos toman nota.", "Con esa cara de no haber roto un plato."),
+    m.votes > 3 && !m.fooled && "No engañó a nadie: se le nota todo en la cara.",
+    star && star[1] > 2 && `Lo petó en «${GAMES[star[0]].t}»: ${star[1]} puntos. ` + one("Al currículum.", "Que lo sepa todo el mundo.", "Ahí nació una estrella."),
+    flop && flop !== star && flop[1] < 5 && `En «${GAMES[flop[0]].t}» hizo ${String(flop[1]).replace("-", "−")}. ` + one("Mejor no hablamos de eso.", "Estaría en el baño.", "Un minuto de silencio."),
+  ].filter(Boolean);
+  const turn = jokes.length ? seed % jokes.length : 0;
+  return [d && losers().some((p) => p.k === v.me.k) && `Le tocó bailar «${d.title}». Hay vídeos.`, ...jokes.slice(turn), ...jokes.slice(0, turn)].filter(Boolean).slice(0, 4);
+}
+const memo = { key: "", url: "", file: null };
+/** Dibuja la foto en el propio móvil, en vertical, para guardarla o pasarla por WhatsApp. */
+async function drawKeepsake() {
+  const m = v.end?.mine, me = v.me;
+  if (!m?.title || !me) return;
+  const key = JSON.stringify([m, me.photo, me.name, v.end.dance?.title]);
+  if (key === memo.key) return;
+  memo.key = key;
+  const facts = gossip(m), [name, joke] = JOKES[m.title.id], line = joke(m.title.n, m.title.who ? nameOf(m.title.who) : "");
+  const img = new Image();
+  const [ok] = await Promise.all([
+    me.photo ? new Promise((r) => { img.onload = () => r(true); img.onerror = () => r(false); img.src = `/foto/${encodeURIComponent(room)}/${me.k}?${me.photo}`; }) : false,
+    document.fonts?.load("80px Shrikhand"), document.fonts?.load("600 40px Outfit"), document.fonts?.load("800 40px Outfit"),
+  ].map((x) => Promise.race([Promise.resolve(x).catch(() => false), new Promise((r) => setTimeout(r, 6000, false))])));
+  const W = 1080, H = 1920, c = document.createElement("canvas"), x = c.getContext("2d");
+  c.width = W; c.height = H;
+  const RED = "#b4132b", INK = "#240410", CREAM = "#fff4e6", GOLD = "#ffc93c";
+  const disc = (cx, cy, r, f) => { x.beginPath(); x.arc(cx, cy, r, 0, 7); x.fillStyle = f; x.fill(); };
+  /** Texto en varias líneas: baja el cuerpo hasta que cabe. Devuelve dónde acaba. */
+  const text = (s, y, { size, font, color, w = 900, max = 2, gap = 1.16, left }) => {
+    let rows;
+    for (; ; size -= 3) {
+      x.font = font.replace("$", size);
+      rows = [""];
+      for (const word of s.split(" ")) { const t = `${rows.at(-1)} ${word}`.trim(); if (x.measureText(t).width > w && rows.at(-1)) rows.push(word); else rows[rows.length - 1] = t; }
+      if ((rows.length <= max && rows.every((r) => x.measureText(r).width <= w)) || size < 26) break;
+    }
+    x.fillStyle = color; x.textAlign = left === undefined ? "center" : "left"; x.textBaseline = "top";
+    for (const r of rows) { x.fillText(r, left ?? W / 2, y); y += size * gap; }
+    return y;
+  };
+  const SHOW = '$px Shrikhand, Georgia, serif', BODY = '600 $px Outfit, system-ui, sans-serif', BOLD = '800 $px Outfit, system-ui, sans-serif';
+  x.fillStyle = RED; x.fillRect(0, 0, W, H);
+  // Luces de Navidad arriba y el vinilo asomando detrás de la cara, como en la tele.
+  x.fillStyle = INK; x.fillRect(0, 0, W, 8);
+  for (let i = 0; i < 14; i++) { x.beginPath(); x.ellipse(40 + i * 77, 34, 15, 23, 0, 0, 7); x.fillStyle = i % 2 ? CREAM : GOLD; x.fill(); }
+  const cy = 470;
+  disc(W / 2, cy, 310, INK);
+  x.lineWidth = 2; x.strokeStyle = "#ffffff14";
+  for (let r = 252; r < 306; r += 9) { x.beginPath(); x.arc(W / 2, cy, r, 0, 7); x.stroke(); }
+  disc(W / 2, cy, 241, GOLD);
+  text(PARTY.when, 86, { size: 40, font: BOLD, color: GOLD, max: 1 });
+  x.save();
+  x.beginPath(); x.arc(W / 2, cy, 226, 0, 7); x.clip();
+  if (ok) { const k = Math.min(img.width, img.height); x.drawImage(img, (img.width - k) / 2, (img.height - k) / 2, k, k, W / 2 - 226, cy - 226, 452, 452); }
+  else { x.fillStyle = "#7d0a1e"; x.fillRect(0, 0, W, H); text([...me.name][0].toUpperCase(), cy - 130, { size: 260, font: SHOW, color: CREAM, max: 1 }); }
+  x.restore();
+  if (m.title.id === "rey") {
+    x.save(); x.translate(W / 2 - 50, cy - 196); x.rotate(-0.12); x.scale(2.3, 2.3); x.translate(-60, -62);
+    x.fillStyle = GOLD; x.fill(new Path2D("M8 66 2 18l28 20L60 4l30 34 28-20-6 48z"));
+    x.fillStyle = "#e8a51d"; x.fill(new Path2D("M8 66h104l1.500-12h-107z"));
+    for (const [a, b, r, f] of [[60, 60, 5, RED], [32, 60, 4, RED], [88, 60, 4, RED], [60, 6, 5, CREAM], [4, 18, 4, CREAM], [116, 18, 4, CREAM]]) disc(a, b, r, f);
+    x.restore();
+  }
+  let y = text(me.name, 806, { size: 62, font: BOLD, color: CREAM, max: 1 });
+  y = text(name, y + 2, { size: 112, font: SHOW, color: GOLD, w: 980, max: 1, gap: 1.2 });
+  y = text(line, y + 2, { size: 44, font: BODY, color: CREAM, w: 900, max: 3, gap: 1.24 }) + 34;
+  // Puesto, puntos y aciertos.
+  [[`${m.place}.º`, `de ${m.of}`], [m.score, "puntos"], [m.hits, "aciertos"]].forEach(([a, b], i) => {
+    const cx = 210 + i * 330;
+    x.fillStyle = INK; x.beginPath(); x.roundRect(cx - 145, y, 290, 158, 30); x.fill();
+    x.textAlign = "center"; x.textBaseline = "top";
+    x.fillStyle = GOLD; x.font = SHOW.replace("$", 76); x.fillText(a, cx, y + 18);
+    x.fillStyle = CREAM; x.font = BODY.replace("$", 34); x.fillText(b, cx, y + 104);
+  });
+  y += 200;
+  const room4 = (H - 96 - y) / Math.max(1, facts.length);
+  facts.forEach((f, i) => { const top = y + i * room4; disc(96, top + 25, 11, GOLD); text(f, top, { size: 39, font: BODY, color: CREAM, w: 850, max: 2, gap: 1.2, left: 130 }); });
+  text("La Canción Secreta de los Vega", H - 74, { size: 38, font: SHOW, color: GOLD, max: 1 });
+  const blob = await new Promise((r) => c.toBlob(r, "image/jpeg", 0.92));
+  if (!blob || key !== memo.key) return;
+  if (memo.url) URL.revokeObjectURL(memo.url);
+  memo.file = new File([blob], `Nochebuena de ${me.name}.jpg`.replace(/[^\p{L}\d. _-]/gu, ""), { type: "image/jpeg" });
+  memo.url = URL.createObjectURL(blob);
+  paint();
+}
+function souvenir() {
+  if (!v.end?.mine?.title) return "";
+  drawKeepsake();
+  return `<div class="card souvenir"><h2>Tu foto de la noche</h2>${memo.url ? `<img alt="Tu resumen de la noche" src="${memo.url}"><button class="go" data-a="keep">Guardar la foto</button><p class="muted">También puedes mantener el dedo sobre la foto para guardarla.</p>` : "<p>Preparándola…</p>"}</div>`;
+}
+/** En el móvil se abre el menú de compartir, que deja guardarla o mandarla; si no hay, se descarga. */
+async function keepShot() {
+  if (!memo.file) return;
+  if (navigator.canShare?.({ files: [memo.file] })) {
+    try { await navigator.share({ files: [memo.file] }); return; } catch (e) { if (e.name === "AbortError") return; }
+  }
+  const a = document.createElement("a");
+  a.href = memo.url; a.download = memo.file.name; a.click();
+}
+
+// ── caras que saltan en la tele al ganar puntos ──
+let cheered = null, cheering;
+function cheer() {
+  const r = v.round, b = v.battle, now = v.phase === "reveal" && r?.reveal ? `r${v.rounds}` : v.phase === "battle" && b?.won >= 0 && b.good ? `b${v.rounds}` : "";
+  const first = cheered === null;
+  if (now === cheered) return;
+  cheered = now;
+  clearTimeout(cheering);
+  $("stars").hidden = true;
+  if (!now || first) return;
+  const won = b ? v.players.filter((p) => p.team === b.won).sort((x, y) => (y.k === captain(b.won)) - (x.k === captain(b.won))).map((p) => [p.k, 3])
+    : Object.entries(r.reveal.gains || {}).filter(([k, n]) => n > 0 && P(k)).sort((x, y) => y[1] - x[1]);
+  if (!won.length) return;
+  // Primero se ve de quién era; un momento después salen los que han ganado algo.
+  cheering = setTimeout(() => {
+    $("stars").innerHTML = won.slice(0, 6).map(([k, n], i) => `<div style="--d:${i * 0.13}s"><i></i>${pic(k, "l")}<b>+${n}</b><span>${esc(nameOf(k))}</span></div>`).join("");
+    $("stars").hidden = false;
+    cheering = setTimeout(() => ($("stars").hidden = true), 3400);
+  }, b ? 500 : 1900);
+}
+
 function movil() {
   // En un ordenador, el enlace normal pregunta si esa pantalla es la tele.
   if (!v.me && !ui.player && matchMedia("(min-width:900px) and (pointer:fine)").matches) return `<div class="ask" style="display:grid;gap:22px"><h1>${PARTY.title}</h1><p>¿Qué va a ser esta pantalla?</p><div class="grid"><a class="btn go" href="${esc(link("tele"))}">La tele del juego</a><button class="btn" data-a="player">Un jugador</button></div><p class="muted">Para jugar es mejor el móvil: escanea el QR que sale en la tele.</p></div>`;
@@ -338,7 +496,7 @@ function movil() {
     if (won && low.length && (!d || ui.edit === "dance")) return `<div class="crowned">${royal(me.k)}</div><h1>¡La corona es tuya!</h1><p>Elige qué baila ${esc(names(low.map((p) => p.k)))}. Sonará en la tele.</p>${searchBox("dance")}`;
     return `${won ? `<div class="crowned">${royal(me.k)}</div>` : ""}<h1>${won ? "¡Has ganado!" : low.some((p) => p.k === me.k) ? "Te toca bailar" : "Se acabó"}</h1>
       ${d ? `<p>${esc(nameOf(d.by))} ha elegido:</p>${songCard(d)}` : won ? "" : `<p>Gana ${esc(names(e.winners))}.</p>`}${won && d ? `<button data-a="edit" data-k="dance">Cambiar la canción</button>` : ""}
-      <div class="card"><h2>Clasificación final</h2>${rank()}</div>${recap()}`;
+      ${souvenir()}<div class="card"><h2>Clasificación final</h2>${rank()}</div>${recap()}`;
   }
 
   if (KINDS[ui.edit] && !v.mySongs[ui.edit]?.locked) return `${picker(ui.edit)}<button data-a="noedit">Dejar la que tenía</button>`;
@@ -849,6 +1007,7 @@ document.addEventListener("click", async (e) => {
     const kind = $("q").dataset.kind, s = k === "mano" ? { title: found.q, artist: "" } : found.list[k];
     if (act(kind === "dance" ? { t: "dance", ...s } : { t: "song", kind, ...s })) { audio.pause(); ui.hear = null; $("q").value = ""; $("q").blur(); found = { q: "", list: null }; ui.edit = null; showResults(); toast(kind === "dance" ? "¡Suena en la tele!" : "Guardada en secreto"); paint(); top(); }
   } else if (a === "edit") { ui.edit = k; paint(); top(); }
+  else if (a === "keep") keepShot();
   else if (a === "noedit") { ui.edit = null; paint(); }
   else if (a === "hear") {
     const u = found.list[k].preview, stop = ui.hear === u;
@@ -937,7 +1096,7 @@ cv.addEventListener("pointermove", (e) => {
   draw();
 });
 for (const t of ["pointerup", "pointercancel"]) cv.addEventListener(t, () => shot && (shot.p = null));
-dlg.addEventListener("close", () => { if (shot?.url) URL.revokeObjectURL(shot.url); shot = null; });
+dlg.addEventListener("close", () => { if (shot?.url) URL.revokeObjectURL(memo.url); shot = null; });
 $("cropno").addEventListener("click", () => dlg.close());
 $("cropok").addEventListener("click", () => {
   let q = 0.82, data;

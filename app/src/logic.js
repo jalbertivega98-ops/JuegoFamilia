@@ -43,7 +43,7 @@ const HITS = 16;
 /** Juegos de texto: dónde está lo que escribió cada uno, si ya ha salido y su mínimo. */
 export const TEXTS = { anecdotas: { field: "story", used: "told", min: 20 }, odios: { field: "hate", used: "hated", min: 6 } };
 /** Cambia con cada versión de las pantallas: las que se queden viejas se recargan. */
-export const VER = 28;
+export const VER = 29;
 /** Años de nacimiento que admite el juego: los que tienen sucesos. */
 export const BORN = [1930, 2023];
 /** Textos: acertar, y ser quien más votos saca. */
@@ -141,6 +141,57 @@ function advance(s) {
   return intro(s);
 }
 
+/** Lo que ha hecho cada uno, para la foto de recuerdo. */
+const statOf = (p) => (p.stat ??= { votes: 0, first: 0, burn: 0, bold: 0, good: 0, bad: 0, blamed: 0, who: {}, pts: {} });
+function track(s, votes, isIt) {
+  const r = s.round, by = (k) => s.players.find((x) => x.k === k);
+  for (const v of votes) {
+    const p = by(v.k), other = by(v.who);
+    if (!p) continue;
+    const m = statOf(p);
+    m.votes++;
+    m.who[v.who] = (m.who[v.who] || 0) + 1;
+    if (r.game === "apuesta" && v.bet > 1) { if (isIt(v)) m.bold += v.bet; else m.burn += v.bet - 1; }
+    if (other && !isIt(v)) statOf(other).blamed++;
+  }
+  const quick = ["canciones", "epoca"].includes(r.game) && votes.find(isIt);
+  if (quick && by(quick.k)) statOf(by(quick.k)).first++;
+  for (const p of s.players) if (r.gains[p.k]) { const m = statOf(p); m.pts[r.game] = (m.pts[r.game] || 0) + r.gains[p.k]; }
+}
+/**
+ * Un título de broma para cada uno, sin repetir: por orden, cada premio se lo lleva
+ * quien más lo merece de los que aún no tienen. El texto lo pone la pantalla.
+ */
+function titles(s) {
+  const l = s.players.filter((p) => ready(s, p)).sort((a, b) => b.score - a.score), out = {}, st = (p) => p.stat || { who: {}, pts: {} };
+  if (!l.length) return out;
+  const top = Math.max(...l.map((p) => p.score)), low = Math.min(...l.map((p) => p.score));
+  for (const p of l) if (p.score === top) out[p.k] = { id: "rey", n: p.score };
+  const last = l.filter((p) => p.score === low && !out[p.k]);
+  if (last.length) out[last.at(-1).k] = { id: "farol", n: low };
+  const crush = (p) => Object.entries(st(p).who).sort((a, b) => b[1] - a[1])[0] || ["", 0];
+  const prizes = [
+    ["bien", (p) => st(p).good, 2], ["mal", (p) => st(p).bad, 2], ["casino", (p) => st(p).burn, 3], ["poker", (p) => p.fooled || 0, 4],
+    ["turbo", (p) => st(p).first, 2], ["cni", (p) => p.hits || 0, 4], ["fijo", (p) => crush(p)[1], 3], ["culpa", (p) => st(p).blamed, 4],
+    ["suerte", (p) => st(p).bold, 4], ["brujula", (p) => (st(p).votes || 0) - (p.hits || 0), 4],
+  ];
+  for (const [id, f, min] of prizes) {
+    const w = l.filter((p) => !out[p.k]).sort((a, b) => f(b) - f(a))[0];
+    if (w && f(w) >= min) out[w.k] = { id, n: f(w), who: id === "fijo" ? crush(w)[0] : null };
+  }
+  l.filter((p) => !out[p.k]).forEach((p, i) => { out[p.k] = { id: "resto" + (i % 6), n: 0 }; });
+  return out;
+}
+/** Todo lo que necesita la foto de recuerdo de una persona. */
+function keepsake(s, me) {
+  const l = s.players.filter((p) => ready(s, p)), m = me.stat || {};
+  const most = (o) => Object.entries(o || {}).sort((a, b) => b[1] - a[1])[0] || null;
+  const fans = most(Object.fromEntries(l.filter((p) => p !== me).map((p) => [p.k, ((p.stat || {}).who || {})[me.k] || 0])));
+  const { votes = 0, burn = 0, good = 0, bad = 0, pts = {} } = m;
+  return { title: titles(s)[me.k] || null, place: 1 + l.filter((p) => p.score > me.score).length, of: l.length, score: me.score,
+    hits: me.hits || 0, fooled: me.fooled || 0, votes, burn, good, bad, pts, crush: most(m.who), fan: fans && fans[1] ? fans : null };
+}
+
 /** Apunta lo que saldrá en el resumen de la noche. */
 function remember(s, votes, got, top, best) {
   const r = s.round;
@@ -197,6 +248,7 @@ function scoreRound(s) {
   }
   remember(s, votes, got, top, best);
   r.gains = gains;
+  track(s, votes, isIt);
   s.phase = "reveal";
 }
 
@@ -296,7 +348,13 @@ function verdict(s, good) {
   b.won = b.buzz;
   const n = good ? GOOD : BAD;
   s.teams[b.buzz].score += n;
-  for (const p of s.players) if (p.team === b.buzz) p.score = Math.max(0, p.score + n);
+  for (const p of s.players) {
+    if (p.team !== b.buzz) continue;
+    p.score = Math.max(0, p.score + n);
+    const m = statOf(p);
+    m.pts.batalla = (m.pts.batalla || 0) + n;
+    if (p.k === s.teams[b.buzz].cap) m[good ? "good" : "bad"]++;
+  }
 }
 function step(s, name, now) {
   s.battle.step = name;
@@ -305,7 +363,7 @@ function step(s, name, now) {
 
 /** Marcador y juegos, como al principio. */
 function zero(s) {
-  s.players.forEach((p) => { p.score = START; p.team = null; p.seen = 0; p.hits = p.fooled = 0; });
+  s.players.forEach((p) => { p.score = START; p.team = null; p.seen = 0; p.hits = p.fooled = 0; delete p.stat; });
   Object.assign(s, { teams: [], battle: null, round: null, rounds: 0, game: GAMES[0], open: null, done: [], count: {}, best: {}, dance: null, page: 0, phase: "lobby" });
 }
 
@@ -684,6 +742,7 @@ export function viewFor(prev, pid) {
     due: s.due,
     ...(s.phase === "end" ? { end: {
       page: s.page, dance: s.dance, winners: leaders(s), best: s.best,
+      mine: me && ready(s, me) ? keepsake(s, me) : null,
       liar: prize(s, "fooled"), eye: prize(s, "hits"),
     } } : {}),
     left: leftIn(s, s.game),
