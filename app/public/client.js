@@ -14,7 +14,7 @@ const link = (m) => {
   return u.href + (m ? (u.search ? "&" : "?") + m : "");
 };
 
-const VER = 27;
+const VER = 28;
 // Al rellenar no se explica para qué es nada: forma parte de la gracia.
 const KINDS = {
   verdad: { t: "Una canción muy tuya", d: "La que te define o te trae un buen recuerdo." },
@@ -136,6 +136,7 @@ function paint() {
   const full = (!v.me && !ui.start) || v.me && (!v.me.photo || (v.me.ready && (v.phase === "stage" || (v.phase === "vote" && v.round && isTale()) || (v.phase === "battle" && v.battle?.won === null))));
   $("app").className = MODE === "tele" ? "tv" : MODE === "dj" && v.isHost ? "board" : MODE === "movil" ? `phone${full ? " full" : ""}${!v.me && !ui.start ? " hello" : ""}` : "";
   document.body.classList.toggle("istv", MODE === "tele");
+  document.body.classList.toggle("mesa", MODE === "tele" && v.phase === "lobby");
   document.body.classList.toggle("welcome", MODE === "movil" && !v.me && !ui.start);
   const bar = MODE === "movil" ? hostBar() : "";
   if (bar !== lastBar) { $("bar").innerHTML = lastBar = bar; document.body.classList.toggle("hasbar", !!bar); document.body.style.setProperty("--bar", `${$("bar").offsetHeight}px`); }
