@@ -14,7 +14,7 @@ const link = (m) => {
   return u.href + (m ? (u.search ? "&" : "?") + m : "");
 };
 
-const VER = 29;
+const VER = 30;
 // Al rellenar no se explica para qué es nada: forma parte de la gracia.
 const KINDS = {
   verdad: { t: "Una canción muy tuya", d: "La que te define o te trae un buen recuerdo." },
@@ -615,7 +615,7 @@ function ajustes() {
   <p class="muted">Las fotos de los años son de Wikimedia Commons: <a href="/creditos.html" target="_blank">autores y licencias</a>.</p>
   <p class="muted">Este panel no enseña de quién es nada, así que puedes tenerlo a la vista. Para jugar, usa tu móvil como los demás.</p>
   </div><div>  ${first ? `<div class="card"><h2>Para empezar</h2><ol class="todo">
-    <li><b>Abre la tele</b><span>En el ordenador del comedor: <a target="_blank" href="${esc(link("tele"))}">${esc(link("tele").replace(/^https?:\/\//, ""))}</a>. Toca la pantalla para encender el sonido: tiene que oírse un villancico.</span></li>
+    <li><b>Abre la tele</b><span>En el ordenador del comedor: <a target="_blank" href="${esc(link("tele"))}">${esc(link("tele").replace(/^https?:\/\//, ""))}</a>. Toca la pantalla para encender el sonido: tiene que oírse música.</span></li>
     <li><b>Que entren todos</b><span>Escanean el QR de la tele. A quien no esté, mándale el enlace.</span><button class="sm" data-a="copy">Copiar mensaje para WhatsApp</button></li>
     <li><b>Dale a «Empezar el juego»</b><span>Desde ahí, tele y móviles van diciendo qué hacer.</span></li></ol></div>` : ""}
   <div class="card"><h2>Gente</h2><p class="muted">${v.players.length ? `${v.readyCount} de ${v.players.length} listos. Toca a alguien para ver sus opciones.` : "Todavía no ha entrado nadie."}</p>
@@ -890,10 +890,10 @@ function fanfare() {
   [[60, 0], [64, 0.13], [67, 0.26], [72, 0.4]].forEach(([m, d]) => { for (const [up, type] of [[0, "sawtooth"], [7, "triangle"]]) note(ac.destination, hz(m + up), t + d, d === 0.4 ? 1.1 : 0.22, type, 0.09); });
 }
 /**
- * Mientras entra la gente y entre juegos suenan éxitos de verdad: 25 segundos de cada
- * uno, en orden al azar y sin repetir hasta que salgan todos. Fichas de Apple Music.
+ * Mientras entra la gente y entre juegos suenan éxitos de verdad: casi un minuto de
+ * cada uno (el trozo dura 30 segundos y suena dos veces), en orden al azar y sin repetir hasta que salgan todos. Fichas de Apple Music.
  */
-const PARTY_MIX = [734819808, 1620245427, 872478306, 602283738, 1441165136, 266602664, 1440820267, 1422648821, 1445668462, 1443339597, 504994461, 1456446747, 1442990560, 6781079518, 294731789, 1837962046, 1503131354, 654758721, 1559885440, 284093050, 726347452, 131366934, 1559885446, 422022735, 380907765, 273048789, 1794889306, 795192833, 193084947, 840431935, 1624945512, 254685026, 726298588, 192821659, 158401743, 1437353056, 1731384547, 120152901, 187429633, 283567164, 1387976211, 1691073574, 1440785264, 1786000124, 509169228, 1122773680, 162308851, 699851704, 283078356, 1440781761, 674461056, 668743167, 1565492209, 1634604169, 1234665881, 956024318, 863835363, 636968288, 1551179407, 1601265805, 1594923437, 1595612157];
+const PARTY_MIX = [734819808, 1620245427, 872478306, 602283738, 1441165136, 266602664, 1440820267, 1422648821, 1445668462, 1443339597, 504994461, 1456446747, 1442990560, 6781079518, 294731789, 1837962046, 1503131354, 654758721, 1559885440, 284093050, 726347452, 131366934, 1559885446, 422022735, 380907765, 273048789, 1794889306, 795192833, 193084947, 840431935, 1624945512, 254685026, 726298588, 192821659, 158401743, 1437353056, 1731384547, 120152901, 187429633, 283567164, 1387976211, 1691073574, 1440785264, 1786000124, 509169228, 1122773680, 162308851, 699851704, 283078356, 1440781761, 674461056, 668743167, 1565492209, 1634604169, 1234665881, 956024318, 863835363, 636968288, 1551179407, 1601265805, 1594923437, 1595612157, 1838217152, 1401320567, 289543922, 926439932, 903645968, 6762646012, 323475992, 260142321, 1656850060, 6819148076, 288169162, 255678856, 697151377, 202442123, 1559885344, 1559526120, 1488362136, 1374247170, 101000141, 80813774, 101205303, 273954341, 101291872, 101016666, 131369142, 257172163, 257172530, 281437144, 1393046142, 691914623, 315257711, 697020550, 255020973, 726124491, 725493636, 1512944637, 526876503, 1443566614, 287519136, 287519138, 383840422, 256628167, 1211372938, 1211372937, 79354207, 101374818, 1308735507, 368267858, 1443746027, 1543991935, 1315218782, 1543817535, 110738206, 1471529701, 280875718, 280875669, 1093269387, 1499970975, 1443918679, 1559526116, 452830544, 339614691, 101015677, 700194361, 1498912565, 1515725989, 106188183, 279780125, 155661081, 1503131465, 154804952, 1401316884, 1442768867, 192822691, 699851562, 726341812, 699841069, 341772242, 1308879419, 275687042, 306349246, 1817217220, 1690769137, 186822880, 747497172, 1585690495, 1299332777, 1412993945, 1014994767, 1440270169, 888878378, 1624563284, 1561274161, 1523698843, 1682573335, 979321016, 1440801008, 1772148919, 1237089418, 283126850, 600955777, 598957502, 274146665, 1492138460, 188261849, 211280101, 1377817652, 1534111696, 1444327839, 1440793112, 1193701392, 1440756789, 1686152955, 1619425410, 1720728884, 1590072813, 1674691586, 1538003635, 1744253558];
 const tape = new Audio();
 let mixing = 0, mixOn = false, mixOff = false, misses = 0, queue = [], gliding, nextMix;
 function glide(to, ms, then) {
@@ -925,7 +925,15 @@ function mix() {
     misses = 0;
     glide(0.55, 1500);
     if (queue.length) load(queue[0]);
-    nextMix = setTimeout(() => glide(0, 1200, turn), 23800);
+    const len = Math.max(10, Math.min(30, tape.duration || 30)) * 1000;
+    // Al acabar el trozo baja, vuelve a empezar y sube; a la segunda, pasa a otra canción.
+    nextMix = setTimeout(() => glide(0, 900, () => {
+      if (me !== mixing) return;
+      tape.currentTime = 0;
+      tape.play().catch(() => {});
+      glide(0.55, 900);
+      nextMix = setTimeout(() => glide(0, 1200, turn), len - 1700);
+    }), len - 1300);
   };
   turn();
 }
