@@ -14,7 +14,7 @@ const link = (m) => {
   return u.href + (m ? (u.search ? "&" : "?") + m : "");
 };
 
-const VER = 32;
+const VER = 33;
 // Al rellenar no se explica para qué es nada: forma parte de la gracia.
 const KINDS = {
   verdad: { t: "Una canción muy tuya", d: "La que te define o te trae un buen recuerdo." },
@@ -448,8 +448,8 @@ function movil() {
     ${v.players.length ? `<details><summary>He cambiado de móvil</summary><form data-f="take" class="card"><label>Pide un código a quien organiza<input id="code" maxlength="4" inputmode="numeric" autocomplete="off"></label><button>Recuperar mi sitio</button></form></details>` : ""}`;
   }
   const me = v.me, r = v.round;
-  if (!me.photo) return `${steps(2)}<h1>Ponte cara, ${esc(me.name)}</h1><p>Saldrá en la tele y cuando los demás voten.</p>
-    <button class="go" data-a="selfie" data-k="${me.k}">Hacerme un selfie</button><button data-a="photo" data-k="${me.k}">Usar una foto que ya tengo</button>`;
+  if (!me.photo) return `${steps(2)}<h1>Ponte cara, ${esc(me.name)}</h1><p>Selfie de ahora mismo, sin trampas. Saldrá en la tele y cuando los demás voten.</p>
+    <button class="go" data-a="selfie" data-k="${me.k}">Hacerme un selfie</button>`;
   if (!v.mySongs.verdad) return steps(3) + picker("verdad");
   if (!v.mySongs.oculta) return steps(4) + picker("oculta");
 
@@ -1076,7 +1076,7 @@ $("app").addEventListener("submit", (e) => {
 const file = $("file"), dlg = $("crop"), cv = $("cv"), zoom = $("zoom"), SIZE = 320;
 let shot = null;
 function choosePhoto(k, selfie) {
-  shot = { k };
+  shot = { k, selfie };
   // En el móvil, "capture" abre directamente la cámara frontal.
   if (selfie) file.setAttribute("capture", "user"); else file.removeAttribute("capture");
   file.value = "";
@@ -1085,6 +1085,8 @@ function choosePhoto(k, selfie) {
 file.addEventListener("change", () => {
   const f = file.files[0];
   if (!f || !shot) return;
+  // Hay móviles que dejan escoger de la galería: solo vale una foto recién hecha.
+  if (shot.selfie && f.lastModified && Date.now() - f.lastModified > 10 * 60e3) return toast("Esa foto ya la tenías. ¡Hazte un selfie ahora!");
   const img = new Image(), url = URL.createObjectURL(f);
   img.onload = () => { Object.assign(shot, { img, url, x: 0.5, y: 0.5 }); zoom.value = 1; $("cropname").textContent = nameOf(shot.k); draw(); dlg.showModal(); };
   img.onerror = () => { URL.revokeObjectURL(url); toast("No puedo abrir esa foto. Prueba con un selfie o una captura"); };
@@ -1107,7 +1109,7 @@ cv.addEventListener("pointermove", (e) => {
   draw();
 });
 for (const t of ["pointerup", "pointercancel"]) cv.addEventListener(t, () => shot && (shot.p = null));
-dlg.addEventListener("close", () => { if (shot?.url) URL.revokeObjectURL(memo.url); shot = null; });
+dlg.addEventListener("close", () => { if (shot?.url) URL.revokeObjectURL(shot.url); shot = null; });
 $("cropno").addEventListener("click", () => dlg.close());
 $("cropok").addEventListener("click", () => {
   let q = 0.82, data;
