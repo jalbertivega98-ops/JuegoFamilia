@@ -14,7 +14,7 @@ const link = (m) => {
   return u.href + (m ? (u.search ? "&" : "?") + m : "");
 };
 
-const VER = 38;
+const VER = 39;
 // Al rellenar no se explica para qué es nada: forma parte de la gracia.
 const KINDS = {
   verdad: { t: "Una canción muy tuya", d: "La que te define o te trae un buen recuerdo." },
@@ -522,7 +522,7 @@ function movil() {
   if (KINDS[ui.edit] && !v.mySongs[ui.edit]?.locked) return `${picker(ui.edit)}<button data-a="noedit">Dejar la que tenía</button>`;
   return `<div class="row">${pic(me.k, "m")}<h1 class="sp">¡Listo, ${esc(me.name)}!</h1></div>
     <p>${v.rounds ? "Espera a la siguiente ronda." : "Ya está todo. No le cuentes a nadie lo que has puesto: luego sabrás por qué."}</p>
-    ${v.phase === "lobby" ? `<div class="card"><h2>Mientras esperas: ¡Salta!</h2><p>Salta, vuela, ve del revés y mata marcianitos con tu propia cara. Hay ranking. No da puntos para esta noche, solo gloria.</p>${jumpers().length ? jumpRank(99) : ""}<button class="go" data-a="jump">${P(me.k).jump ? "Volver a jugar" : "Jugar"}</button></div>` : ""}
+    ${v.phase === "lobby" ? `<div class="card"><h2>Mientras esperas: ¡Salta!</h2><p>Tu cara, muchos turrones y un ranking. No da puntos para esta noche, solo gloria.</p>${jumpers().length ? jumpRank(99) : ""}<button class="go" data-a="jump">${P(me.k).jump ? "Volver a jugar" : "Jugar"}</button></div>` : ""}
     ${Object.entries(KINDS).map(([kind, K]) => `<div class="card"><h2>${K.t}</h2>${songCard(v.mySongs[kind])}${v.mySongs[kind].locked ? `<p class="muted">Ya ha sonado</p>` : `<button class="sm" data-a="edit" data-k="${kind}">Cambiarla</button>`}</div>`).join("")}
     ${Object.entries(TEXTS).map(([g, x]) => me.texts[g].map((o, i) => `<div class="card"><h2>${i ? x.more : x.t}</h2><p>${esc(o.text)}</p>${o.locked ? `<p class="muted">Ya ha salido</p>` : `<button class="sm" data-a="edit" data-k="${g}${i}">Cambiarlo</button>`}</div>`).join("")).join("")}
     <div class="card"><h2>Tu año</h2><p>${me.year}</p>${me.aged ? `<p class="muted">Ya ha salido</p>` : `<button class="sm" data-a="edit" data-k="born">Cambiarlo</button>`}</div>
@@ -1139,22 +1139,15 @@ $("cropok").addEventListener("click", () => {
 
 // ── ¡Salta!: para quien ya ha terminado y está esperando ──
 // Todo se mide en un mundo de 360 de ancho; el lienzo lo escala a la pantalla.
-// Cada pocos segundos cambia la prueba; todas se juegan con un solo toque.
 let run = null;
-const RUN = { w: 360, h: 420, floor: 350, roof: 44, x: 74, r: 24, g: 2300, up: 760, turn: 13, calm: 1.7 };
-const TRIALS = {
-  salta: { t: "¡Salta!", d: "Toca para saltar. Dos toques, doble salto", sky: ["#1b1147", "#7a1f5c", "#e2524a"], land: "#fff4e6", under: "#cfe0f5" },
-  vuela: { t: "¡Vuela!", d: "Toca para subir. No choques con los bastones", sky: ["#0c4a7a", "#2f8fc4", "#bfe6f2"], land: "#eef7ff", under: "#c4dcef" },
-  gira: { t: "¡Del revés!", d: "Toca para cambiar de suelo a techo", sky: ["#1a0533", "#4b0f6b", "#a01a7d"], land: "#ff4fa3", under: "#2a0a45" },
-  dispara: { t: "¡Marcianitos!", d: "Toca para disparar. Que no te toquen", sky: ["#04051a", "#0d1240", "#2b1a66"], land: "#5b4bb5", under: "#1a1450" },
-};
+const RUN = { w: 360, h: 420, floor: 350, x: 74, r: 24, g: 2300, up: 760 };
 const hopRank = () => { const html = jumpRank(99); if ($("hoprank").innerHTML !== html) $("hoprank").innerHTML = html; };
 function hopStart() {
   if (!hop.open) hop.showModal();
   hopRank();
   $("hopover").hidden = false;
-  $("hopmsg").textContent = "Saltar, volar, ir del revés y matar marcianitos. Todo con un toque. Coge el corazón: te salva una vez.";
-  $("hopgo").textContent = "¡Vamos!";
+  $("hopmsg").textContent = "Toca para saltar. En el aire puedes saltar otra vez.";
+  $("hopgo").textContent = "¡A saltar!";
   const face = new Image();
   face.src = `/foto/${encodeURIComponent(room)}/${v.me.k}?${v.me.photo}`;
   run = { face, on: false };
@@ -1162,11 +1155,11 @@ function hopStart() {
   face.onload = () => run && !run.on && hopDraw();
 }
 function hopReset() {
-  Object.assign(run, { mode: "salta", trial: 1, left: RUN.turn, sign: 0, queue: [], y: RUN.floor - RUN.r, vy: 0, dir: 1, jumps: 0, d: 0, bonus: 0, t: 0, next: 420, star: 700, things: [], shots: [], bits: [], pops: [], spin: 0, shield: false, safe: 0, shake: 0, dead: 0, last: 0 });
+  Object.assign(run, { y: RUN.floor - RUN.r, vy: 0, jumps: 0, d: 0, bonus: 0, t: 0, next: 420, star: 700, things: [], bits: [], pops: [], spin: 0, shake: 0, dead: 0 });
 }
 const hopScore = () => Math.floor(run.d / 24) + run.bonus;
 function hopGo() {
-  hopReset(); run.on = true; run.sign = RUN.calm;
+  hopReset(); run.on = true;
   $("hopover").hidden = true;
   let was = performance.now();
   const id = (run.id = Math.random());
@@ -1202,126 +1195,61 @@ const gain = (n, x, y) => { run.bonus += n; run.pops.push({ x, y, t: `+${n}`, l:
 const PARTY_COLORS = ["#ffc93c", "#fff4e6", "#ff4fa3", "#7de0ff"];
 function hopHit() {
   const g = run;
-  if (g.safe > 0) return;
-  if (g.shield) {
-    g.shield = false; g.safe = 1.5; g.shake = 7;
-    burst(RUN.x, g.y, 24, ["#ff5d7a", "#fff4e6"]); navigator.vibrate?.(40);
-    return;
-  }
   g.dead = performance.now(); g.shake = 14;
   burst(RUN.x, g.y, 60, PARTY_COLORS, 340); navigator.vibrate?.(80);
 }
-function hopNext() {
-  const g = run;
-  gain(25, RUN.x + 60, g.y - 20);
-  burst(RUN.w / 2, 120, 50, PARTY_COLORS, 300);
-  if (!g.queue.length) g.queue = ["salta", "vuela", "gira", "dispara"].sort(() => Math.random() - 0.5);
-  if (g.queue[0] === g.mode) g.queue.push(g.queue.shift());
-  // Las tres primeras veces, siempre una nueva.
-  const fresh = { 1: "vuela", 2: "dispara", 3: "gira" }[g.trial];
-  g.mode = fresh || g.queue.shift();
-  g.trial++; g.left = RUN.turn; g.sign = RUN.calm; g.dir = 1; g.vy = 0; g.jumps = 0; g.from = g.y; g.wave = 0; g.shots = [];
-  g.next = g.d; g.star = g.d + 700;
-  if (!g.shield) g.heart = 3 + Math.random() * 5; else g.heart = 0;
-}
 function hopStep(dt) {
-  const g = run, R = RUN, fast = Math.min(680, 225 + g.t * 8), hard = Math.min(1, g.t / 45);
-  const speed = g.mode === "salta" ? fast : g.mode === "gira" ? Math.min(430, fast) : Math.min(300, fast * 0.8);
-  g.t += dt; g.d += speed * dt; g.left -= dt; g.safe -= dt; g.sign -= dt; g.speed = speed;
-  g.spin += ((speed * dt) / R.r) * (g.dir < 0 ? -1 : 1);
-  const low = R.floor - R.r, high = R.roof + R.r;
-  if (g.mode === "dispara") {
-    g.wave += dt * 2.3;
-    const to = (low + high) / 2 + 6 + Math.sin(g.wave) * 108;
-    g.y += (to - g.y) * Math.min(1, dt * 9);
-  } else if (g.mode === "gira") {
-    g.vy += 3100 * g.dir * dt; g.y += g.vy * dt;
-  } else {
-    // Al anunciar «¡Vuela!», flota solo un momento para que dé tiempo a leer.
-    if (g.mode === "vuela" && g.sign > 0.5) { g.vy = 0; g.y += (190 - g.y) * Math.min(1, dt * 5); }
-    else { g.vy += (g.mode === "vuela" ? 1150 : R.g) * dt; g.y += g.vy * dt; }
+  const g = run, R = RUN, speed = Math.min(680, 225 + g.t * 8);
+  g.t += dt; g.d += speed * dt; g.spin += (speed * dt) / R.r;
+  g.vy += R.g * dt; g.y += g.vy * dt;
+  if (g.y > R.floor - R.r) {
+    if (g.vy > 300) burst(R.x, R.floor - 2, 6, ["#fff4e6"], 90);
+    g.y = R.floor - R.r; g.vy = 0; g.jumps = 0;
   }
-  if (g.y > low) { if (g.vy > 300) burst(R.x, R.floor - 2, 5, [TRIALS[g.mode].land], 90); g.y = low; g.vy = 0; g.jumps = 0; }
-  if (g.y < high && g.mode !== "salta") { g.y = high; g.vy = Math.max(0, g.vy); if (g.mode === "gira") g.vy = 0; }
   if (Math.random() < dt * 40) g.bits.push({ x: R.x - 14, y: g.y + (Math.random() - 0.5) * 22, vx: -speed * 0.5, vy: 0, g: 0, l: 0.4, m: 0.4, s: 3 + Math.random() * 3, c: Math.random() < 0.5 ? "#ffc93c" : "#fff4e6" });
-
-  // Al final de cada prueba deja de salir nada, para cambiar con la pista limpia.
-  if (g.left <= 0) { if (!g.things.some((o) => o.x > R.x - 40 && o.k !== "star" && o.k !== "heart")) { hopNext(); return; } }
-  else if (g.sign <= 0.6 && g.d > g.next && g.left > 0.9) {
-    const kind = Math.random(), x = R.w + 34;
-    let gap = 0.85 + Math.random() * (1.05 - 0.45 * hard);
-    if (g.mode === "salta") {
-      // Más adelante cuelgan bolas de discoteca: por debajo se pasa sin saltar.
-      if (g.t > 12 && kind < 0.22) g.things.push({ k: "ball", x, y: R.floor - 96, r: 20 });
-      else g.things.push({ k: "bar", x, w: 24 * (kind > 0.8 && hard > 0.25 ? 2 : 1) + 4, h: 26 + Math.random() * (18 + 26 * hard) });
-    } else if (g.mode === "vuela") {
-      const size = 158 - 30 * hard;
-      g.last = Math.max(R.roof + size / 2 + 14, Math.min(R.floor - size / 2 - 14, (g.last || 190) + (Math.random() - 0.5) * 190));
-      g.things.push({ k: "gate", x, w: 30, y: g.last, s: size });
-      gap = 1.35 - 0.2 * hard;
-    } else if (g.mode === "gira") {
-      g.things.push({ k: "bar", x, w: 28, h: 46 + Math.random() * 60, top: kind < 0.5 });
-      gap = 0.85 + Math.random() * 0.4 - 0.15 * hard;
-    } else {
-      g.things.push({ k: "alien", x, y: high + 14 + Math.random() * (low - high - 28), r: 18, c: ["#7be08a", "#ff8ac4", "#ffd45e"][Math.floor(kind * 3)], q: Math.random() * 7 });
-      gap = 1.05 - 0.25 * hard;
-    }
-    g.next = g.d + speed * gap;
+  if (g.d > g.next) {
+    const hard = Math.min(1, g.t / 45), kind = Math.random();
+    // Desde el segundo 12 cuelgan bolas de discoteca: por debajo se pasa sin saltar.
+    if (g.t > 12 && kind < 0.22) g.things.push({ k: "ball", x: R.w + 30, y: R.floor - 96, r: 20 });
+    else g.things.push({ k: "bar", skin: SCENES[sceneAt(g.d)].bar, x: R.w + 30, w: 24 * (kind > 0.8 && hard > 0.25 ? 2 : 1) + 4, h: 26 + Math.random() * (18 + 26 * hard) });
+    g.next = g.d + speed * (0.85 + Math.random() * (1.05 - 0.45 * hard));
   }
-  if (g.d > g.star && g.sign <= 0 && g.left > 1) {
-    const y = g.mode === "vuela" ? (g.last || 190) : g.mode === "gira" ? (Math.random() < 0.5 ? low : high) : R.floor - 70 - Math.random() * 90;
-    if (g.mode !== "dispara") g.things.push({ k: "star", x: R.w + 34 + (g.mode === "vuela" ? 15 : 0), y, r: 13 });
-    g.star = g.d + 500 + Math.random() * 700;
-  }
-  if (g.heart > 0 && (g.heart -= dt) <= 0) g.things.push({ k: "heart", x: R.w + 90, y: g.mode === "gira" ? low : 200 + Math.random() * 90, r: 15 });
-
-  for (const s of g.shots) s.x += 560 * dt;
+  if (g.d > g.star) { g.things.push({ k: "star", x: R.w + 30, y: R.floor - 70 - Math.random() * 90, r: 13 }); g.star = g.d + 500 + Math.random() * 700; }
   for (const o of g.things) {
     o.x -= speed * dt;
-    if (o.k === "alien") {
-      o.y += Math.sin(g.t * 3 + o.q) * 26 * dt;
-      const s = g.shots.find((q) => Math.abs(q.x - o.x) < 24 && Math.abs(q.y - o.y) < 32);
-      if (s) { s.x = 999; o.gone = true; gain(8, o.x, o.y); burst(o.x, o.y, 18, [o.c, "#fff4e6"]); navigator.vibrate?.(12); continue; }
+    if (o.k === "bar") {
+      const nx = Math.max(o.x, Math.min(R.x, o.x + o.w)), ny = Math.max(R.floor - o.h, Math.min(g.y, R.floor));
+      if (!g.dead && Math.hypot(R.x - nx, g.y - ny) < R.r - 5) hopHit();
+    } else if (Math.hypot(R.x - o.x, g.y - o.y) < R.r + o.r - (o.k === "star" ? -4 : 6)) {
+      if (o.k === "star") { o.gone = true; gain(15, o.x, o.y); burst(o.x, o.y, 14, ["#ffc93c", "#fff4e6"]); navigator.vibrate?.(15); } else if (!g.dead) hopHit();
     }
-    if (o.k === "bar" || o.k === "gate") {
-      const boxes = o.k === "gate" ? [[0, o.y - o.s / 2], [o.y + o.s / 2, R.floor]] : o.top ? [[0, R.roof + o.h]] : [[R.floor - o.h, R.floor]];
-      for (const [a, b] of boxes) {
-        const nx = Math.max(o.x, Math.min(R.x, o.x + o.w)), ny = Math.max(a, Math.min(g.y, b));
-        if (Math.hypot(R.x - nx, g.y - ny) < R.r - 5) hopHit();
-      }
-      continue;
-    }
-    const gift = o.k === "star" || o.k === "heart";
-    if (Math.hypot(R.x - o.x, g.y - o.y) >= R.r + o.r - (gift ? -5 : 6)) continue;
-    if (!gift) { hopHit(); if (o.k === "alien" && !g.dead) o.gone = true; continue; }
-    o.gone = true; navigator.vibrate?.(15);
-    if (o.k === "star") { gain(15, o.x, o.y); burst(o.x, o.y, 14, ["#ffc93c", "#fff4e6"]); }
-    else { g.shield = true; g.pops.push({ x: o.x, y: o.y, t: "¡Vida!", l: 1 }); burst(o.x, o.y, 18, ["#ff5d7a", "#fff4e6"]); }
   }
   g.things = g.things.filter((o) => !o.gone && o.x > -70);
-  g.shots = g.shots.filter((s) => s.x < R.w + 20);
 }
 function hopJump() {
   const g = run;
-  if (!g?.on || g.dead) return;
-  if (g.mode === "vuela") { g.vy = -355; g.sign = Math.min(g.sign, 0.5); burst(RUN.x - 8, g.y + 18, 4, ["#fff4e6"], 80); }
-  else if (g.mode === "gira") { g.dir = -g.dir; burst(RUN.x, g.y, 6, ["#ff4fa3", "#fff4e6"], 110); }
-  else if (g.mode === "dispara") { if (g.shots.length < 5) g.shots.push({ x: RUN.x + 26, y: g.y }); }
-  else if (g.jumps < 2) {
-    g.vy = -RUN.up * (g.jumps ? 0.86 : 1);
-    burst(RUN.x, g.y + 18, g.jumps ? 10 : 5, ["#ffc93c", "#fff4e6"], 120);
-    g.jumps++;
-  }
+  if (!g?.on || g.dead || g.jumps > 1) return;
+  g.vy = -RUN.up * (g.jumps ? 0.86 : 1);
+  burst(RUN.x, g.y + 18, g.jumps ? 10 : 5, ["#ffc93c", "#fff4e6"], 120);
+  g.jumps++;
 }
 /** Número fijo entre 0 y 1 para cada casa, estrella o copo: el decorado no parpadea. */
 const fixed = (n) => { const s = Math.sin(n * 127.1) * 43758.5453; return s - Math.floor(s); };
-function hopScene(x, g, disc) {
-  const R = RUN, T = TRIALS[g.mode], sky = x.createLinearGradient(0, 0, 0, R.floor);
+/** Paisajes: solo cambia el decorado, se salta igual en todos. Uno nuevo cada 150 metros. */
+const LAND = 3600, SCENES = [
+  { sky: ["#1b1147", "#7a1f5c", "#e2524a"], land: "#fff4e6", under: "#cfe0f5", bar: "turron" },
+  { sky: ["#0c4a7a", "#2f8fc4", "#bfe6f2"], land: "#eef7ff", under: "#c4dcef", bar: "regalo" },
+  { sky: ["#1a0533", "#4b0f6b", "#a01a7d"], land: "#ff4fa3", under: "#2a0a45", bar: "altavoz" },
+  { sky: ["#04051a", "#0d1240", "#2b1a66"], land: "#8b7bf0", under: "#1a1450", bar: "regalo" },
+];
+const sceneAt = (d) => Math.floor(d / LAND) % SCENES.length;
+function hopScene(x, g, disc, s) {
+  const R = RUN, T = SCENES[s], sky = x.createLinearGradient(0, 0, 0, R.floor);
   T.sky.forEach((c, i) => sky.addColorStop(i / 2, c));
   x.fillStyle = sky; x.fillRect(-20, -20, R.w + 40, R.h + 40);
   const glow = (cx, cy, rr, c) => { const q = x.createRadialGradient(cx, cy, 0, cx, cy, rr); q.addColorStop(0, c); q.addColorStop(1, "#0000"); x.fillStyle = q; x.fillRect(cx - rr, cy - rr, 2 * rr, 2 * rr); };
   const loop = (n, step, f, off = 0) => { const m = g.d * n + off, a = Math.floor(m / step); for (let i = a - 1; i < a + R.w / step + 2; i++) f(i * step - m, i); };
-  if (g.mode === "salta") {
+  if (s === 0) {
     for (let i = 0; i < 34; i++) { x.globalAlpha = 0.4 + 0.6 * Math.abs(Math.sin(g.t * 2 + i)); disc(fixed(i) * R.w, fixed(i + 50) * 190, 0.8 + fixed(i + 9), "#fff"); }
     x.globalAlpha = 1; glow(286, 92, 90, "#fff4c455"); disc(286, 92, 27, "#fff1c9"); disc(276, 85, 5, "#ecdca6"); disc(294, 101, 7, "#ecdca6");
     x.fillStyle = "#4a1650"; loop(0.08, 150, (a, i) => { x.beginPath(); x.moveTo(a - 30, R.floor); x.lineTo(a + 75, 190 + fixed(i) * 50); x.lineTo(a + 190, R.floor); x.fill(); });
@@ -1332,11 +1260,11 @@ function hopScene(x, g, disc) {
       x.strokeStyle = "#fff4e6"; x.lineWidth = 5; x.lineCap = "round"; x.beginPath(); x.moveTo(a - 4, y); x.lineTo(a + 30, y - 28); x.lineTo(a + 64, y); x.stroke();
       for (let k = 0; k < 4; k++) { x.fillStyle = fixed(i * 7 + k) > 0.35 ? "#ffd45e" : "#55244f"; x.fillRect(a + 12 + (k & 1) * 24, y + 12 + (k >> 1) * 24, 12, 14); }
     });
-  } else if (g.mode === "vuela") {
+  } else if (s === 1) {
     glow(290, 80, 130, "#fff8d8aa"); disc(290, 80, 24, "#fffbe8");
     x.fillStyle = "#ffffffb0"; loop(0.12, 130, (a, i) => { const y = 70 + fixed(i) * 170; for (const [p, q, s] of [[0, 0, 17], [20, -9, 22], [44, 0, 17], [22, 6, 20]]) disc(a + p, y + q, s, "#ffffffb0"); });
     loop(0.3, 62, (a, i) => { const h = 50 + fixed(i) * 45; for (let k = 0; k < 3; k++) { x.fillStyle = k & 1 ? "#1f7a5c" : "#17684d"; x.beginPath(); x.moveTo(a + 26, R.floor - h + k * h * 0.2 - 14); x.lineTo(a + 6 - k * 5, R.floor - h * 0.62 + k * h * 0.31); x.lineTo(a + 46 + k * 5, R.floor - h * 0.62 + k * h * 0.31); x.fill(); } });
-  } else if (g.mode === "gira") {
+  } else if (s === 2) {
     for (let i = 0; i < 5; i++) { const a = Math.sin(g.t * 0.9 + i * 1.4) * 0.7; x.save(); x.translate(40 + i * 72, 0); x.rotate(a); const q = x.createLinearGradient(0, 0, 0, 330); q.addColorStop(0, ["#ff4fa388", "#7de0ff88", "#ffc93c88"][i % 3]); q.addColorStop(1, "#0000"); x.fillStyle = q; x.beginPath(); x.moveTo(-3, 0); x.lineTo(-38, 340); x.lineTo(38, 340); x.lineTo(3, 0); x.fill(); x.restore(); }
     loop(0.3, 26, (a, i) => { const h = 16 + 62 * Math.abs(Math.sin(g.t * 4 + i * 1.7)) * (0.4 + fixed(i)); x.fillStyle = ["#ff4fa355", "#7de0ff55", "#ffc93c55"][((i % 3) + 3) % 3]; x.fillRect(a, R.floor - h, 18, h); });
   } else {
@@ -1344,49 +1272,39 @@ function hopScene(x, g, disc) {
     for (const [n, c] of [[0.05, 26], [0.16, 34]]) loop(n, c, (a, i) => disc(a, fixed(i + c) * 335, 0.7 + n * 7 * fixed(i + 3), "#fff"));
     const px = 420 - ((g.d * 0.06) % 520); glow(px, 110, 80, "#ffb14a44"); disc(px, 110, 30, "#f08a4b"); x.fillStyle = "#d86b3a"; x.fillRect(px - 29, 104, 58, 7); x.strokeStyle = "#ffd9a0"; x.lineWidth = 4; x.beginPath(); x.ellipse(px, 112, 50, 11, -0.25, 0, 7); x.stroke();
   }
-  // Suelo (y techo, cuando se puede caminar por él).
+  // Nieve cayendo, cerca y lejos (en la discoteca y en el espacio, no).
+  if (s < 2) for (let i = 0; i < 46; i++) { const s = fixed(i + 7), a = (((fixed(i) * 400 - g.d * (0.15 + s * 0.3) + Math.sin(g.t + i) * 9) % 400) + 400) % 400 - 20; x.globalAlpha = 0.35 + s * 0.5; disc(a, (fixed(i + 80) * 370 + g.t * (26 + s * 46)) % 370 - 10, 1 + s * 1.9, "#fff"); }
+  x.globalAlpha = 1;
   x.fillStyle = T.under; x.fillRect(-20, R.floor, R.w + 40, R.h);
   x.fillStyle = T.land; x.fillRect(-20, R.floor, R.w + 40, 9);
-  if (g.mode === "salta" || g.mode === "vuela") loop(1, 58, (a, i) => { disc(a, R.floor + 7, 13 + fixed(i) * 9, T.land); });
+  if (s < 2) loop(1, 58, (a, i) => { disc(a, R.floor + 7, 13 + fixed(i) * 9, T.land); });
   x.globalAlpha = 0.28; x.fillStyle = "#1a0a2a"; loop(1, 46, (a) => x.fillRect(a, R.floor + 34, 24, 4)); x.globalAlpha = 1;
-  if (g.mode === "gira") { x.fillStyle = T.under; x.fillRect(-20, -20, R.w + 40, R.roof + 20); x.fillStyle = T.land; x.fillRect(-20, R.roof - 7, R.w + 40, 7); }
 }
 function hopThing(x, g, o, disc) {
   const R = RUN;
-  if (o.k === "bar") {
-    // Turrón de almendras; en el techo cuelga.
-    const y = o.top ? R.roof : R.floor - o.h, q = x.createLinearGradient(o.x, 0, o.x + o.w, 0);
+  if (o.k === "bar" && o.skin === "regalo") {
+    const y = R.floor - o.h, m = o.x + o.w / 2, q = x.createLinearGradient(o.x, 0, o.x + o.w, 0);
+    q.addColorStop(0, "#ff6a5e"); q.addColorStop(1, "#c4182f");
+    x.fillStyle = q; x.beginPath(); x.roundRect(o.x, y, o.w, o.h, 4); x.fill();
+    x.fillStyle = "#ffc93c"; x.fillRect(m - 3, y, 6, o.h); x.fillRect(o.x, y + o.h * 0.5 - 3, o.w, 6);
+    x.strokeStyle = "#ffc93c"; x.lineWidth = 3.5; for (const s of [-1, 1]) { x.beginPath(); x.ellipse(m + s * 6, y - 3, 6, 3.6, s * -0.4, 0, 7); x.stroke(); }
+  } else if (o.k === "bar" && o.skin === "altavoz") {
+    const y = R.floor - o.h, m = o.x + o.w / 2, n = Math.max(1, Math.round(o.h / 26)), beat = 1 + Math.abs(Math.sin(g.t * 7)) * 0.14;
+    x.fillStyle = "#160820"; x.beginPath(); x.roundRect(o.x, y, o.w, o.h, 4); x.fill(); x.strokeStyle = "#7de0ff"; x.lineWidth = 2; x.stroke();
+    for (let i = 0; i < n; i++) { const cy = y + (o.h * (i + 0.5)) / n; disc(m, cy, 9.5 * beat, "#ff4fa3"); disc(m, cy, 7 * beat, "#2a0a45"); disc(m, cy, 2.8, "#ffc93c"); }
+  } else if (o.k === "bar") {
+    // Turrón de almendras.
+    const y = R.floor - o.h, q = x.createLinearGradient(o.x, 0, o.x + o.w, 0);
     q.addColorStop(0, "#ffe2ad"); q.addColorStop(0.55, "#eec27e"); q.addColorStop(1, "#c98d4b");
-    x.fillStyle = "#0003"; x.fillRect(o.x + 5, y + (o.top ? 5 : 0), o.w, o.h);
+    x.fillStyle = "#0003"; x.fillRect(o.x + 5, y, o.w, o.h);
     x.fillStyle = q; x.beginPath(); x.roundRect(o.x, y, o.w, o.h, 5); x.fill();
     for (let i = 0; i * 14 < o.h - 16; i++) for (let j = 0; j * 13 < o.w - 10; j++) { x.fillStyle = "#94522a"; x.beginPath(); x.ellipse(o.x + 9 + j * 13 + (i & 1) * 4, y + 13 + i * 14, 4.2, 2.8, fixed(i * 5 + j) * 3, 0, 7); x.fill(); disc(o.x + 8 + j * 13 + (i & 1) * 4, y + 12 + i * 14, 1.1, "#e0a873"); }
-    x.fillStyle = "#fffaf0"; x.beginPath(); x.roundRect(o.x - 2, o.top ? y + o.h - 6 : y - 2, o.w + 4, 8, 4); x.fill();
-  } else if (o.k === "gate") {
-    for (const [a, b] of [[-20, o.y - o.s / 2], [o.y + o.s / 2, R.floor]]) {
-      x.save(); x.beginPath(); x.roundRect(o.x, a, o.w, b - a, 9); x.clip();
-      x.fillStyle = "#fff"; x.fillRect(o.x, a, o.w, b - a);
-      x.fillStyle = "#e0263f"; for (let y = a - 40; y < b + 40; y += 30) { x.beginPath(); x.moveTo(o.x, y + 24); x.lineTo(o.x + o.w, y); x.lineTo(o.x + o.w, y + 15); x.lineTo(o.x, y + 39); x.fill(); }
-      const q = x.createLinearGradient(o.x, 0, o.x + o.w, 0); q.addColorStop(0, "#fff9"); q.addColorStop(0.35, "#fff0"); q.addColorStop(1, "#0004"); x.fillStyle = q; x.fillRect(o.x, a, o.w, b - a);
-      x.restore();
-      const e = a < 0 ? b : a; x.fillStyle = "#ffc93c"; x.beginPath(); x.roundRect(o.x - 5, e - 6, o.w + 10, 12, 6); x.fill();
-    }
+    x.fillStyle = "#fffaf0"; x.beginPath(); x.roundRect(o.x - 2, y - 2, o.w + 4, 8, 4); x.fill();
   } else if (o.k === "ball") {
     x.strokeStyle = "#fff4e6"; x.lineWidth = 1.5; x.beginPath(); x.moveTo(o.x, 0); x.lineTo(o.x, o.y - o.r); x.stroke();
     const q = x.createRadialGradient(o.x - 7, o.y - 8, 2, o.x, o.y, o.r); q.addColorStop(0, "#fff"); q.addColorStop(0.5, "#b9c6e8"); q.addColorStop(1, "#5a6697");
     disc(o.x, o.y, o.r, q);
     x.strokeStyle = "#39436e88"; x.lineWidth = 1; for (const p of [-0.6, -0.2, 0.2, 0.6]) { x.beginPath(); x.ellipse(o.x, o.y, Math.abs(p) * o.r, o.r, 0, 0, 7); x.moveTo(o.x - o.r * Math.sqrt(1 - p * p), o.y + p * o.r); x.lineTo(o.x + o.r * Math.sqrt(1 - p * p), o.y + p * o.r); x.stroke(); }
-  } else if (o.k === "alien") {
-    const b = Math.sin(g.t * 9 + o.q) * 3;
-    x.strokeStyle = o.c; x.lineWidth = 3; x.lineCap = "round"; x.beginPath(); for (const s of [-1, 1]) { x.moveTo(o.x + s * 6, o.y - 12); x.lineTo(o.x + s * 11, o.y - 22 + b * 0.5); } for (const s of [-10, 0, 10]) { x.moveTo(o.x + s, o.y + 10); x.lineTo(o.x + s + b * 0.7, o.y + 21); } x.stroke();
-    disc(o.x - 11, o.y - 23 + b * 0.5, 3, "#fff4e6"); disc(o.x + 11, o.y - 23 + b * 0.5, 3, "#fff4e6");
-    x.fillStyle = o.c; x.beginPath(); x.ellipse(o.x, o.y, 20, 15, 0, 0, 7); x.fill();
-    x.fillStyle = "#fff5"; x.beginPath(); x.ellipse(o.x - 5, o.y - 7, 9, 4, -0.3, 0, 7); x.fill();
-    for (const s of [-7, 7]) { disc(o.x + s, o.y - 1, 5, "#fff"); disc(o.x + s - 2, o.y - 1, 2.4, "#1a0a2a"); }
-    x.strokeStyle = "#1a0a2a"; x.lineWidth = 1.6; x.beginPath(); x.arc(o.x, o.y + 6, 4, 0.2, 2.9); x.stroke();
-  } else if (o.k === "heart") {
-    const s = (1 + Math.sin(g.t * 7) * 0.08) * o.r / 15;
-    x.save(); x.translate(o.x, o.y); x.scale(s, s); x.fillStyle = "#ff4766"; x.strokeStyle = "#fff4e6"; x.lineWidth = 2.5;
-    x.beginPath(); x.moveTo(0, 14); x.bezierCurveTo(-24, -2, -12, -18, 0, -7); x.bezierCurveTo(12, -18, 24, -2, 0, 14); x.stroke(); x.fill(); x.restore();
   } else {
     x.save(); x.translate(o.x, o.y); x.rotate(Math.sin(g.t * 4) * 0.3); x.fillStyle = "#ffc93c"; x.strokeStyle = "#fff4e6"; x.lineWidth = 2; x.lineJoin = "round"; x.beginPath();
     for (let i = 0; i < 10; i++) { const a = (i * Math.PI) / 5 - Math.PI / 2, q = i & 1 ? o.r * 0.48 : o.r; x.lineTo(Math.cos(a) * q, Math.sin(a) * q); }
@@ -1395,46 +1313,39 @@ function hopThing(x, g, o, disc) {
 }
 function hopDraw() {
   const c = $("hopcv"), g = run, R = RUN, k = Math.min(2, devicePixelRatio || 1) * (c.clientWidth || 360) / R.w, x = c.getContext("2d");
-  const w = Math.round(R.w * k), h = Math.round(R.h * k), T = TRIALS[g.mode];
+  const w = Math.round(R.w * k), h = Math.round(R.h * k);
   if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
   x.setTransform(k, 0, 0, k, 0, 0);
   const calm = matchMedia("(prefers-reduced-motion:reduce)").matches;
   if (g.shake && !calm) x.translate((Math.random() - 0.5) * g.shake, (Math.random() - 0.5) * g.shake);
   const disc = (cx, cy, rr, fill) => { x.fillStyle = fill; x.beginPath(); x.arc(cx, cy, rr, 0, 7); x.fill(); };
-  hopScene(x, g, disc);
+  // El paisaje nuevo entra por la derecha, a la velocidad a la que se corre.
+  const at = sceneAt(g.d), edge = R.w - (g.d % LAND);
+  if (g.d > LAND && edge > 0) {
+    hopScene(x, g, disc, (at + SCENES.length - 1) % SCENES.length);
+    x.save(); x.beginPath(); x.rect(edge, -20, R.w + 40, R.h + 40); x.clip(); hopScene(x, g, disc, at); x.restore();
+  } else hopScene(x, g, disc, at);
   for (const o of g.things) hopThing(x, g, o, disc);
-  for (const s of g.shots) { x.fillStyle = "#ffc93c55"; x.fillRect(s.x - 20, s.y - 3, 20, 6); disc(s.x, s.y, 6, "#ffc93c"); disc(s.x, s.y, 3, "#fff"); }
   for (const b of g.bits) { x.globalAlpha = b.l / b.m; disc(b.x, b.y, b.s, b.c); }
   x.globalAlpha = 1;
   // El corredor es un disco que rueda, con la cara de quien juega.
   if (!g.dead) {
-    if (g.mode === "salta") { x.fillStyle = "#1a0a2a33"; x.beginPath(); const q = 1 - (R.floor - R.r - g.y) / 420; x.ellipse(R.x, R.floor + 3, R.r * Math.max(0.3, q), 5, 0, 0, 7); x.fill(); }
+    x.fillStyle = "#1a0a2a33"; x.beginPath(); x.ellipse(R.x, R.floor + 3, R.r * Math.max(0.3, 1 - (R.floor - R.r - g.y) / 420), 5, 0, 0, 7); x.fill();
     x.save(); x.translate(R.x, g.y);
-    if (g.safe > 0 && Math.sin(g.t * 40) > 0) x.globalAlpha = 0.35;
-    if (g.shield) { x.strokeStyle = "#ff5d7a"; x.lineWidth = 3; x.beginPath(); x.arc(0, 0, R.r + 6 + Math.sin(g.t * 6), 0, 7); x.stroke(); }
-    if (g.mode === "vuela") { const f = g.vy < 0 ? -0.5 : 0.25; for (const s of [-1, 1]) { x.save(); x.scale(s, 1); x.rotate(f); x.fillStyle = "#fffdf6"; x.beginPath(); x.ellipse(R.r + 8, -2, 15, 7, -0.3, 0, 7); x.fill(); x.restore(); } }
-    if (g.mode === "dispara") { x.fillStyle = "#cfd6e6"; x.beginPath(); x.roundRect(R.r - 6, -6, 18, 12, 4); x.fill(); }
-    x.rotate(g.mode === "salta" || g.mode === "gira" ? g.spin : Math.max(-0.4, Math.min(0.5, g.vy / 900)));
+    x.rotate(g.spin);
     disc(0, 0, R.r, "#240410"); disc(0, 0, R.r - 1.5, "#ffc93c");
     if (g.face.complete && g.face.naturalWidth) { x.beginPath(); x.arc(0, 0, R.r - 4, 0, 7); x.clip(); x.drawImage(g.face, -R.r + 4, -R.r + 4, 2 * R.r - 8, 2 * R.r - 8); }
     x.restore();
   }
-  // Marcador, prueba y anuncio.
+  // Marcador.
   const font = (n) => (x.font = `${n}px Shrikhand,Georgia,serif`), ink = (s, a, b, fill = "#fff4e6", l = 5) => { x.lineJoin = "round"; x.lineWidth = l; x.strokeStyle = "#240410"; x.strokeText(s, a, b); x.fillStyle = fill; x.fillText(s, a, b); };
   x.textAlign = "center"; font(17); for (const p of g.pops) { x.globalAlpha = Math.min(1, p.l * 2); ink(p.t, p.x, p.y, "#ffc93c", 4); } x.globalAlpha = 1;
   x.textAlign = "right"; font(30); ink(String(hopScore()), R.w - 14, R.h - 18);
-  x.textAlign = "left"; font(16); ink(`Prueba ${g.trial}`, 14, R.h - 28, "#fff4e6", 4);
-  x.fillStyle = "#24041066"; x.fillRect(14, R.h - 20, 96, 6); x.fillStyle = "#ffc93c"; x.fillRect(14, R.h - 20, 96 * Math.max(0, Math.min(1, 1 - g.left / R.turn)), 6);
-  if (g.on && g.sign > 0) {
-    const s = calm ? 1 : Math.min(1, (R.calm - g.sign) * 6);
-    x.save(); x.translate(R.w / 2, 120); x.scale(s, s); x.textAlign = "center"; font(40); ink(T.t, 0, 0, "#ffc93c", 8);
-    x.font = "600 14.5px Outfit,system-ui,sans-serif"; ink(T.d, 0, 28, "#fff4e6", 5); x.restore();
-  }
 }
 function hopEnd() {
-  const n = hopScore(), best = P(v.me?.k)?.jump || 0, top = jumpers()[0], far = `Has llegado a la prueba ${run.trial}.`;
+  const n = hopScore(), best = P(v.me?.k)?.jump || 0, top = jumpers()[0];
   if (n > best) act({ t: "jump", n });
-  $("hopmsg").textContent = (n > best && (!top || n > top.jump) ? `¡${n}! Récord de la noche. ` : n > best ? `¡${n}! Es tu mejor marca. ` : `${n}. Tu mejor marca es ${best}. `) + far;
+  $("hopmsg").textContent = n > best && (!top || n > top.jump) ? `¡${n}! Récord de la noche` : n > best ? `¡${n}! Es tu mejor marca` : `${n}. Tu mejor marca es ${best}`;
   $("hopgo").textContent = "Otra vez";
   $("hopover").hidden = false;
 }
