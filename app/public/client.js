@@ -522,7 +522,7 @@ function movil() {
   if (KINDS[ui.edit] && !v.mySongs[ui.edit]?.locked) return `${picker(ui.edit)}<button data-a="noedit">Dejar la que tenía</button>`;
   return `<div class="row">${pic(me.k, "m")}<h1 class="sp">¡Listo, ${esc(me.name)}!</h1></div>
     <p>${v.rounds ? "Espera a la siguiente ronda." : "Ya está todo. No le cuentes a nadie lo que has puesto: luego sabrás por qué."}</p>
-    ${v.phase === "lobby" ? `<div class="card"><h2>Mientras esperas: ¡Salta!</h2><p>Tu cara, muchos turrones y un ranking. No da puntos para esta noche, solo gloria.</p>${jumpers().length ? jumpRank(5) : ""}<button class="go" data-a="jump">${me.jump ? "Volver a jugar" : "Jugar"}</button></div>` : ""}
+    ${v.phase === "lobby" ? `<div class="card"><h2>Mientras esperas: ¡Salta!</h2><p>Tu cara, muchos turrones y un ranking. No da puntos para esta noche, solo gloria.</p>${jumpers().length ? jumpRank(99) : ""}<button class="go" data-a="jump">${P(me.k).jump ? "Volver a jugar" : "Jugar"}</button></div>` : ""}
     ${Object.entries(KINDS).map(([kind, K]) => `<div class="card"><h2>${K.t}</h2>${songCard(v.mySongs[kind])}${v.mySongs[kind].locked ? `<p class="muted">Ya ha sonado</p>` : `<button class="sm" data-a="edit" data-k="${kind}">Cambiarla</button>`}</div>`).join("")}
     ${Object.entries(TEXTS).map(([g, x]) => me.texts[g].map((o, i) => `<div class="card"><h2>${i ? x.more : x.t}</h2><p>${esc(o.text)}</p>${o.locked ? `<p class="muted">Ya ha salido</p>` : `<button class="sm" data-a="edit" data-k="${g}${i}">Cambiarlo</button>`}</div>`).join("")).join("")}
     <div class="card"><h2>Tu año</h2><p>${me.year}</p>${me.aged ? `<p class="muted">Ya ha salido</p>` : `<button class="sm" data-a="edit" data-k="born">Cambiarlo</button>`}</div>
@@ -1141,7 +1141,7 @@ $("cropok").addEventListener("click", () => {
 // Todo se mide en un mundo de 360 de ancho; el lienzo lo escala a la pantalla.
 let run = null;
 const RUN = { w: 360, h: 420, floor: 350, x: 74, r: 24, g: 2300, up: 760 };
-const hopRank = () => { const html = jumpRank(5); if ($("hoprank").innerHTML !== html) $("hoprank").innerHTML = html; };
+const hopRank = () => { const html = jumpRank(99); if ($("hoprank").innerHTML !== html) $("hoprank").innerHTML = html; };
 function hopStart() {
   if (!hop.open) hop.showModal();
   hopRank();
@@ -1238,7 +1238,7 @@ function hopDraw() {
   x.fillStyle = "#fff4e6"; x.font = "30px Shrikhand,Georgia,serif"; x.textAlign = "right"; x.fillText(String(hopScore()), R.w - 16, 74);
 }
 function hopEnd() {
-  const n = hopScore(), best = v.me?.jump || 0, top = jumpers()[0];
+  const n = hopScore(), best = P(v.me?.k)?.jump || 0, top = jumpers()[0];
   if (n > best) act({ t: "jump", n });
   $("hopmsg").textContent = n > best && (!top || n > top.jump) ? `¡${n}! Récord de la noche` : n > best ? `¡${n}! Es tu mejor marca` : `${n}. Tu mejor marca es ${best}`;
   $("hopgo").textContent = "Otra vez";
