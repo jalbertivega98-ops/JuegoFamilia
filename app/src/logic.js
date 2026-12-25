@@ -40,12 +40,14 @@ export const KINDS = ["verdad", "oculta"];
 export const GAMES = ["canciones", "anecdotas", "epoca", "odios", "apuesta", "batalla"];
 /** Canciones que suenan en la batalla. */
 const HITS = 16;
+/** Entre cuántas canciones puede elegir quien organiza. */
+const SIZE = [1, 40];
 /** Juegos de texto: dónde está lo que escribió cada uno, si ya ha salido y su mínimo. */
 export const TEXTS = { anecdotas: { field: "story", used: "told", min: 20 }, odios: { field: "hate", used: "hated", min: 6 } };
 /** Textos de cada clase que escribe cada uno. Sale la mitad, al azar: por descarte no se saca nada. */
 export const EACH = 2;
 /** Cambia con cada versión de las pantallas: las que se queden viejas se recargan. */
-export const VER = 35;
+export const VER = 36;
 /** Años de nacimiento que admite el juego: los que tienen sucesos. */
 export const BORN = [1930, 2023];
 /** Textos: acertar, y ser quien más votos saca. */
@@ -62,7 +64,7 @@ const FAST = [3, 2];
 const NEAR = [3, 2, 1];
 
 export function setup() {
-  return { host: null, hosts: [], pin: null, n: 0, players: [], songs: [], phase: "lobby", round: null, teams: [], battle: null, music: "tele", rounds: 0, game: GAMES[0], open: null, done: [], count: {}, due: null, heard: [], dance: null, page: 0, best: {} };
+  return { host: null, hosts: [], pin: null, n: 0, players: [], songs: [], phase: "lobby", round: null, teams: [], battle: null, music: "tele", rounds: 0, game: GAMES[0], open: null, done: [], count: {}, due: null, size: HITS, heard: [], dance: null, page: 0, best: {} };
 }
 
 const text = (v, max) => (typeof v === "string" ? v.replace(/\s+/g, " ").trim().slice(0, max) : "");
@@ -123,7 +125,7 @@ const usedUp = (s) => (s.round.game === "epoca" ? !!(s.players.find((p) => p.k =
   : !!(s.songs.find((x) => x.id === s.round.song) || {}).played);
 
 /** Rondas que tocan: tantas como personas (o años), y las canciones de la batalla. */
-const quota = (s, g) => (g === "batalla" ? HITS : g === "epoca" ? new Set(s.players.filter((p) => ready(s, p) && p.year).map((p) => p.year)).size : s.players.filter((p) => ready(s, p)).length);
+const quota = (s, g) => (g === "batalla" ? s.size || HITS : g === "epoca" ? new Set(s.players.filter((p) => ready(s, p) && p.year).map((p) => p.year)).size : s.players.filter((p) => ready(s, p)).length);
 /** Los dos juegos de canciones gastan de las mismas. */
 const stock = (g) => (g === "apuesta" ? "canciones" : g);
 /** Rondas que le quedan a un juego, sin contar la que está en marcha. */
@@ -602,6 +604,11 @@ function decide(prev, pid, a) {
       s.phase = "lobby";
       s.round = null;
       return s;
+    // Cuántas canciones tiene la batalla. Se puede cambiar también a mitad.
+    case "size":
+      if (!Number.isInteger(a.n) || a.n < SIZE[0] || a.n > SIZE[1]) return `Elige entre ${SIZE[0]} y ${SIZE[1]} canciones`;
+      s.size = a.n;
+      return s;
     case "music":
       s.music = s.music === "tele" ? "dj" : "tele";
       return s;
@@ -742,7 +749,7 @@ export function viewFor(prev, pid) {
     rounds: s.rounds,
     ver: VER,
     // Qué juegos vienen solo lo sabe quien organiza: al rellenar no se cuenta para qué es.
-    ...(isHost ? { game: s.game, then: upNext(s) || null, plan: GAMES.map((g) => ({ g, n: Math.max(s.count[g] || 0, quota(s, g)), c: s.count[g] || 0, done: s.done.includes(g) || (!!s.count[g] && !leftIn(s, g)) })) } : {}),
+    ...(isHost ? { size: s.size || HITS, game: s.game, then: upNext(s) || null, plan: GAMES.map((g) => ({ g, n: Math.max(s.count[g] || 0, quota(s, g)), c: s.count[g] || 0, done: s.done.includes(g) || (!!s.count[g] && !leftIn(s, g)) })) } : {}),
     intro: s.phase === "intro" ? { game: s.game, at: s.done.length + 1, of: GAMES.length, rounds: leftIn(s, s.game) } : null,
     // En el último juego la clasificación se esconde hasta el final.
     last: !upNext(s) && s.phase !== "end",

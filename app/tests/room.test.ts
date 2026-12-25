@@ -354,6 +354,14 @@ describe("reloj y pulsador (reglas puras)", () => {
     go("a", { t: "next", now: 40000, hits: H });
     go("", { t: "timeup", server: true, now: s.due });
     expect([s.battle.won, s.teams.map((x: any) => x.score)]).toEqual([-1, [-1, 3, 0]]);
+    // Quien organiza decide cuántas canciones hay, también a mitad.
+    expect((logic.viewFor(s, "a") as any).left).toBe(13);
+    expect(go(cap(0) === "a" ? cap(1) : cap(0), { t: "size", n: 5 }).ok).toBe(false);
+    for (const n of [0, 41, 2.5, "9"]) expect(go("a", { t: "size", n }).ok).toBe(false);
+    expect(go("a", { t: "size", n: 5 }).ok).toBe(true);
+    expect((logic.viewFor(s, "a") as any).left).toBe(2);
+    go("a", { t: "size", n: 3 });
+    expect((logic.viewFor(s, "a") as any).left).toBe(0);
     const old = [...s.heard];
     go("a", { t: "wipe" });
     expect([s.players.length, s.heard]).toEqual([0, old]);

@@ -14,7 +14,7 @@ const link = (m) => {
   return u.href + (m ? (u.search ? "&" : "?") + m : "");
 };
 
-const VER = 35;
+const VER = 36;
 // Al rellenar no se explica para qué es nada: forma parte de la gracia.
 const KINDS = {
   verdad: { t: "Una canción muy tuya", d: "La que te define o te trae un buen recuerdo." },
@@ -627,7 +627,7 @@ function ajustes() {
   const first = v.phase === "lobby" && !v.rounds;
   return `<h1>Panel</h1><div>
   ${`<div class="card now"><p class="muted">Ahora</p><h2>${c.title}</h2>${c.cue}${c.text ? `<p>${c.text}</p>` : ""}${c.main}${c.more ? `<div class="row">${c.more}</div>` : ""}</div>`}
-  ${busy ? "" : `<div class="card"><h2>Los juegos de la noche</h2><div class="games">${v.plan.map(({ g, n, c: k, done }) => `<button class="${v.game === g ? "on" : ""}" data-a="game" data-k="${g}" aria-pressed="${v.game === g}"><b>${GAMES[g].t}</b><span>${GAMES[g].d}</span><small>${done ? "Jugado" : k ? `${k} de ${pl(n, "ronda", "rondas")}` : pl(n, "ronda", "rondas")}</small></button>`).join("")}</div><p class="muted">Van en este orden y cada uno se presenta solo en la tele. Todos los puntos se suman, y quien gana sale al final. Si tocas otro, pasáis a ese.</p>${v.game === "batalla" && v.phase === "battle" ? `<div class="grid"><button data-a="teams" data-k="2">Sortear 2 equipos</button><button data-a="teams" data-k="3">Sortear 3 equipos</button></div>${v.teams.length ? `<p>Toca a alguien para hacerle portavoz de su equipo:</p>${v.teams.map((x, i) => `<div><b class="pts">${TEAMS[i]}</b><div class="names">${v.players.filter((p) => p.team === i).map((p) => `<button class="sm ${x.cap === p.k ? "on" : ""}" data-a="cap" data-k="${p.k}" aria-pressed="${x.cap === p.k}">${esc(p.name)}</button>`).join("")}</div></div>`).join("")}` : ""}` : ""}</div>`}
+  ${busy ? "" : `<div class="card"><h2>Los juegos de la noche</h2><div class="games">${v.plan.map(({ g, n, c: k, done }) => `<button class="${v.game === g ? "on" : ""}" data-a="game" data-k="${g}" aria-pressed="${v.game === g}"><b>${GAMES[g].t}</b><span>${GAMES[g].d}</span><small>${done ? "Jugado" : k ? `${k} de ${pl(n, "ronda", "rondas")}` : pl(n, "ronda", "rondas")}</small></button>`).join("")}</div><p class="muted">Van en este orden y cada uno se presenta solo en la tele. Todos los puntos se suman, y quien gana sale al final. Si tocas otro, pasáis a ese.</p><h3>¿Cuántas canciones en «${GAMES.batalla.t}»?</h3><div class="size"><button data-a="size" data-k="${v.size - 1}" aria-label="Una menos" ${v.size <= 1 ? "disabled" : ""}>−</button><b class="big" aria-live="polite">${v.size}</b><button data-a="size" data-k="${v.size + 1}" aria-label="Una más" ${v.size >= 40 ? "disabled" : ""}>+</button></div><div class="size">${[5, 10, 16, 20, 30].map((n) => `<button class="sm ${n === v.size ? "on" : ""}" data-a="size" data-k="${n}" aria-pressed="${n === v.size}">${n}</button>`).join("")}</div><p class="muted">Unos ${Math.max(1, Math.round(v.size * 1.25))} minutos. Puedes cambiarlo también a mitad, entre canción y canción.</p>${v.game === "batalla" && v.phase === "battle" ? `<div class="grid"><button data-a="teams" data-k="2">Sortear 2 equipos</button><button data-a="teams" data-k="3">Sortear 3 equipos</button></div>${v.teams.length ? `<p>Toca a alguien para hacerle portavoz de su equipo:</p>${v.teams.map((x, i) => `<div><b class="pts">${TEAMS[i]}</b><div class="names">${v.players.filter((p) => p.team === i).map((p) => `<button class="sm ${x.cap === p.k ? "on" : ""}" data-a="cap" data-k="${p.k}" aria-pressed="${x.cap === p.k}">${esc(p.name)}</button>`).join("")}</div></div>`).join("")}` : ""}` : ""}</div>`}
   ${v.me ? `<a class="btn" style="background:var(--deep)" href="${esc(link())}">${v.me.ready ? "Ir a mi pantalla de jugador" : "Terminar lo mío"}</a>` : ""}
   <p class="muted">Las fotos de los años son de Wikimedia Commons: <a href="/creditos.html" target="_blank">autores y licencias</a>.</p>
   <p class="muted">Este panel no enseña de quién es nada, así que puedes tenerlo a la vista. Para jugar, usa tu móvil como los demás.</p>
@@ -1057,6 +1057,7 @@ document.addEventListener("click", async (e) => {
   } else if (["kick", "claim", "cap"].includes(a)) act({ t: a, k });
   else if (a === "buzz") { navigator.vibrate?.(80); act({ t: a }); }
   else if (a === "game") act({ t: a, game: k });
+  else if (a === "size") act({ t: a, n: +k });
   else if (a === "yes" || a === "no") act({ t: "judge", good: a === "yes" });
   else if (a === "teams") { act({ t: a, n: +k }); top();
   } else { act({ t: a }); if (["next", "tovote", "end"].includes(a)) top(); }
