@@ -47,7 +47,7 @@ export const TEXTS = { anecdotas: { field: "story", used: "told", min: 20 }, odi
 /** Textos de cada clase que escribe cada uno. Sale la mitad, al azar: por descarte no se saca nada. */
 export const EACH = 2;
 /** Cambia con cada versión de las pantallas: las que se queden viejas se recargan. */
-export const VER = 37;
+export const VER = 38;
 /** Años de nacimiento que admite el juego: los que tienen sucesos. */
 export const BORN = [1930, 2023];
 /** Textos: acertar, y ser quien más votos saca. */
