@@ -15,10 +15,10 @@
  *       (a igualdad, los más rápidos).
  *   "apuesta": como la primera, sin prisa y arriesgando 1, 2 o 3 puntos.
  *   "batalla": tres equipos al azar, cada uno con portavoz. Suena un éxito, el
- *       primer portavoz que pulsa se lo queda, la canción se corta a media frase y
- *       él la termina. Suena cómo era y quien organiza decide. Lo que gana o pierde
+ *       primer portavoz que pulsa la para en seco y
+ *       canta lo que sigue. Suena cómo era y quien organiza decide. Lo que gana o pierde
  *       el equipo lo gana o pierde cada uno de sus miembros.
- *       Pasos (`step`): play → claimed (la tele busca dónde cortar) → sing → check.
+ *       Pasos (`step`): play → sing → check.
  *
  * Los puntos están ajustados simulando noches de 6 a 14 personas, para que todos
  * los juegos pesen parecido en el total.
@@ -34,7 +34,7 @@ export const meta = { game: "La Canción Secreta", minPlayers: 1, maxPlayers: 10
 const GOOD = 3;
 const BAD = -1;
 /** Tiempos en ms: cuenta atrás, votar (rápido y apuesta), pausa entre canciones y canción de la batalla. */
-const T = { count: 3200, fast: 22000, clues: 32000, song: 40000, hit: 31000, claim: 16000, sing: 12000 };
+const T = { count: 3200, fast: 22000, clues: 32000, song: 40000, hit: 31000, sing: 12000 };
 export const KINDS = ["verdad", "oculta"];
 /** En el orden de la noche. */
 export const GAMES = ["canciones", "anecdotas", "epoca", "odios", "apuesta", "batalla"];
@@ -42,8 +42,10 @@ export const GAMES = ["canciones", "anecdotas", "epoca", "odios", "apuesta", "ba
 const HITS = 16;
 /** Juegos de texto: dónde está lo que escribió cada uno, si ya ha salido y su mínimo. */
 export const TEXTS = { anecdotas: { field: "story", used: "told", min: 20 }, odios: { field: "hate", used: "hated", min: 6 } };
+/** Textos de cada clase que escribe cada uno. Sale la mitad, al azar: por descarte no se saca nada. */
+export const EACH = 2;
 /** Cambia con cada versión de las pantallas: las que se queden viejas se recargan. */
-export const VER = 34;
+export const VER = 35;
 /** Años de nacimiento que admite el juego: los que tienen sucesos. */
 export const BORN = [1930, 2023];
 /** Textos: acertar, y ser quien más votos saca. */
@@ -77,6 +79,11 @@ function fresh(prev) {
     x.kind = KINDS.find((k) => !s.songs.some((y) => y.by === x.by && y.kind === k));
     return !!x.kind;
   });
+  // Antes había un solo texto de cada clase, guardado suelto.
+  for (const p of s.players) for (const x of Object.values(TEXTS)) {
+    if (!Array.isArray(p[x.field])) p[x.field] = p[x.field] ? [{ t: p[x.field], used: !!p[x.used] }] : [];
+  }
+  if (s.battle && s.battle.step === "claimed") s.battle.step = "sing";
   if (s.round && !s.round.owner) s.round.owner = (s.songs.find((x) => x.id === s.round.song) || {}).by;
   if (s.round && !(s.round.claim && s.round.owner)) { s.round = null; s.phase = "lobby"; }
   // Las canciones ya no sacan a tres personas, y la batalla la lleva la app.
@@ -88,6 +95,9 @@ function fresh(prev) {
   return s;
 }
 
+/** Un texto que ya ha salido o está saliendo no se toca. */
+const locked = (s, p, g, nth) => !!(p[TEXTS[g].field][nth] || {}).used || (!!s.round && s.round.game === g && s.round.owner === p.k && (s.round.nth || 0) === nth);
+
 /** Se puede organizar desde varias pantallas a la vez (ordenador y móvil), con el mismo PIN. */
 const hosting = (s, pid) => !!s.host && (s.host === pid || s.hosts.includes(pid));
 const songOf = (s, k, kind) => s.songs.find((x) => x.by === k && x.kind === kind);
@@ -97,7 +107,7 @@ const ready = (s, p) => !!p.pid && !!p.photo && KINDS.every((kind) => songOf(s, 
 const voters = (s) => s.players.filter((p) => ready(s, p) && (!TEXTS[s.round.game] || !s.round.cands.includes(p.k)));
 const pending = (s) => s.songs.filter((x) => !x.played && s.players.some((p) => p.k === x.by && ready(s, p)));
 /** Todo hecho, textos incluidos. */
-const full = (s, p) => ready(s, p) && Object.values(TEXTS).every((x) => p[x.field]) && !!p.year;
+const full = (s, p) => ready(s, p) && Object.values(TEXTS).every((x) => p[x.field].length >= EACH) && !!p.year;
 /** Años por salir. Quienes nacieron el mismo comparten ronda. */
 const births = (s) => {
   const l = s.players.filter((p) => ready(s, p) && p.year && !p.aged);
@@ -105,13 +115,14 @@ const births = (s) => {
 };
 /** Lo que queda por salir en un juego, como { by, kind, song }. */
 const todo = (s, game) => (game === "epoca" ? births(s) : TEXTS[game]
-  ? s.players.filter((p) => ready(s, p) && p[TEXTS[game].field] && !p[TEXTS[game].used]).map((p) => ({ by: p.k, kind: "verdad", song: null }))
+  ? s.players.filter((p) => ready(s, p)).flatMap((p) => p[TEXTS[game].field].map((x, nth) => ({ by: p.k, nth, used: x.used, song: null }))).filter((x) => !x.used)
   : pending(s).map((x) => ({ by: x.by, kind: x.kind, song: x.id })));
+const textOf = (s) => ((s.players.find((p) => p.k === s.round.owner) || {})[TEXTS[s.round.game].field] || [])[s.round.nth || 0];
 const usedUp = (s) => (s.round.game === "epoca" ? !!(s.players.find((p) => p.k === s.round.owner) || {}).aged : TEXTS[s.round.game]
-  ? !!(s.players.find((p) => p.k === s.round.owner) || {})[TEXTS[s.round.game].used]
+  ? !!(textOf(s) || {}).used
   : !!(s.songs.find((x) => x.id === s.round.song) || {}).played);
 
-/** Rondas que tocan: una por persona (o por año), para que salga lo de todos, y las canciones de la batalla. */
+/** Rondas que tocan: tantas como personas (o años), y las canciones de la batalla. */
 const quota = (s, g) => (g === "batalla" ? HITS : g === "epoca" ? new Set(s.players.filter((p) => ready(s, p) && p.year).map((p) => p.year)).size : s.players.filter((p) => ready(s, p)).length);
 /** Los dos juegos de canciones gastan de las mismas. */
 const stock = (g) => (g === "apuesta" ? "canciones" : g);
@@ -205,8 +216,8 @@ function remember(s, votes, got, top, best) {
   if (TEXTS[r.game]) {
     // Engañar: votos que se lleva quien no era.
     for (const k of r.cands) if (k !== r.owner) plus(k, "fooled", got(k));
-    const said = s.players.find((p) => p.k === r.owner);
-    if (top && said && top > ((s.best[r.game] || {}).n || 0)) s.best[r.game] = { n: top, by: r.owner, who: best[0], text: said[TEXTS[r.game].field] };
+    const said = textOf(s);
+    if (top && said && top > ((s.best[r.game] || {}).n || 0)) s.best[r.game] = { n: top, by: r.owner, who: best[0], text: said.t };
   } else {
     plus(r.owner, "fooled", wrong);
     const song = s.songs.find((x) => x.id === r.song);
@@ -255,10 +266,9 @@ function scoreRound(s) {
 function closeSong(s) {
   if (!s.round) return;
   if (s.round.game === "epoca") { for (const p of s.players) if (s.round.owners.includes(p.k)) p.aged = true; return; }
-  const x = TEXTS[s.round.game];
-  if (x) {
-    const p = s.players.find((y) => y.k === s.round.owner);
-    if (p) p[x.used] = true;
+  if (TEXTS[s.round.game]) {
+    const x = textOf(s);
+    if (x) x.used = true;
     return;
   }
   const song = s.songs.find((x) => x.id === s.round.song);
@@ -268,8 +278,6 @@ function closeSong(s) {
 const dice = (rnd) => { let i = 0; return () => (Array.isArray(rnd) && typeof rnd[i] === "number" ? rnd[i++] : 0); };
 const shuffled = (list, roll) => list.map((x) => ({ x, w: roll() })).sort((a, b) => a.w - b.w).map((o) => o.x);
 
-/** Primero quien aún no ha oído nada suyo, y luego quien menos ha salido. */
-const heardOf = (p) => ((p.told ? 1 : 0) + (p.hated ? 1 : 0)) * 100 + (p.seen || 0);
 /** Siguiente ronda de canciones o textos. `rnd` y `now` los pone el servidor. */
 function nextRound(s, rnd, now, years) {
   const roll = dice(rnd);
@@ -280,11 +288,8 @@ function nextRound(s, rnd, now, years) {
   if (people.length < 4) return "Hacen falta al menos 4 personas listas";
   const notSame = items.filter((x) => !s.round || x.by !== s.round.owner);
   const from = notSame.length ? notSame : items;
-  // Primero, lo de quienes menos han salido: así todos tienen las mismas ocasiones.
-  const times = (k) => (TEXTS[game] ? heardOf(s.players.find((p) => p.k === k)) : s.songs.filter((x) => x.by === k && x.played).length);
-  const least = Math.min(...from.map((x) => times(x.by)));
-  const pool = from.filter((x) => times(x.by) === least);
-  const it = pool[Math.floor(roll() * pool.length)];
+  // Al azar entre todo lo que queda: si saliera uno por persona, los últimos se sabrían por descarte.
+  const it = from[Math.floor(roll() * from.length)];
   s.battle = null;
   s.rounds++;
   s.count[game] = (s.count[game] || 0) + 1;
@@ -308,7 +313,7 @@ function nextRound(s, rnd, now, years) {
     .sort((a, b) => a.w - b.w).slice(0, 2).map((x) => x.k);
   const cands = shuffled([it.by, ...mates], roll);
   for (const p of s.players) if (cands.includes(p.k)) p.seen = (p.seen || 0) + 1;
-  s.round = { game, owner: it.by, song: null, cands, claim: cands, votes: [], gains: null, play: 1 };
+  s.round = { game, owner: it.by, nth: it.nth, song: null, cands, claim: cands, votes: [], gains: null, play: 1 };
   s.phase = "stage";
   return s;
 }
@@ -358,7 +363,7 @@ function verdict(s, good) {
 }
 function step(s, name, now) {
   s.battle.step = name;
-  s.due = { claimed: now + T.claim, sing: now + T.sing }[name] || null;
+  s.due = name === "sing" ? now + T.sing : null;
 }
 
 /** Marcador y juegos, como al principio. */
@@ -407,15 +412,9 @@ function decide(prev, pid, a) {
       if (a.server !== true || !s.due || now < s.due - 100) return "Aún no";
       if (s.phase === "vote") scoreRound(s);
       else if (s.battle.step === "play") s.battle.won = -1;
-      else if (s.battle.step === "claimed") step(s, "sing", now);
       else step(s, "check", now);
       return s;
     }
-    // La tele avisa de que ya ha cortado la canción. No es de nadie: solo adelanta el reloj.
-    case "stopped":
-      if (!testing || s.battle.step !== "claimed" || a.n !== s.rounds) return "Nada que cortar";
-      step(s, "sing", now);
-      return s;
     // ── cualquiera ──
     case "host": {
       const pin = text(a.pin, 12);
@@ -484,10 +483,13 @@ function decide(prev, pid, a) {
       if (!me) return "Primero pon tu nombre";
       const x = Object.keys(TEXTS).includes(a.kind) ? TEXTS[a.kind] : null;
       if (!x) return "No válido";
-      if (me[x.used] || (s.round && s.round.game === a.kind && s.round.owner === me.k)) return "Eso ya ha salido";
+      const nth = a.nth === undefined ? me[x.field].length : a.nth;
+      if (!Number.isInteger(nth) || nth < 0 || nth >= EACH || nth > me[x.field].length) return "No válido";
+      if (locked(s, me, a.kind, nth)) return "Eso ya ha salido";
       const said = text(a.text, 300);
       if (said.length < x.min) return "Cuéntalo con un poco más de detalle";
-      me[x.field] = said;
+      if (me[x.field].some((o, i) => i !== nth && norm(o.t) === norm(said))) return "Ese ya lo has puesto: cuenta otro";
+      me[x.field][nth] = { t: said, used: false };
       return s;
     }
     case "born": {
@@ -526,7 +528,7 @@ function decide(prev, pid, a) {
       if (now < b.at) return "Espera a que suene";
       if (b.buzz !== null) return "Se te han adelantado";
       b.buzz = team;
-      step(s, "claimed", now);
+      step(s, "sing", now);
       return s;
     }
     case "sung": {
@@ -670,12 +672,12 @@ function decide(prev, pid, a) {
     case "restart":
       if (live) return "Termina antes lo que está en marcha";
       zero(s);
-      s.players.forEach((p) => { p.told = p.hated = p.aged = false; });
+      s.players.forEach((p) => { p.aged = false; for (const x of Object.values(TEXTS)) for (const o of p[x.field]) o.used = false; });
       s.songs.forEach((x) => { x.played = false; });
       return s;
     case "again":
       zero(s);
-      s.players.forEach((p) => { p.story = p.hate = ""; p.told = p.hated = p.aged = false; });
+      s.players.forEach((p) => { p.story = []; p.hate = []; p.aged = false; });
       s.songs = [];
       return s;
     case "wipe":
@@ -709,7 +711,7 @@ function battleView(s) {
   if (!b) return null;
   const done = b.won !== null, h = b.song;
   return {
-    step: b.step, buzz: b.buzz, won: b.won, good: !!b.good, play: b.play, era: h.era, track: h.track, cuts: h.cuts || [],
+    step: b.step, buzz: b.buzz, won: b.won, good: !!b.good, play: b.play, era: h.era, track: h.track,
     song: done ? { title: h.title, artist: h.artist, art: "" } : null,
   };
 }
@@ -756,7 +758,7 @@ export function viewFor(prev, pid) {
     canPlay: s.players.filter((p) => ready(s, p)).length,
     teams: s.teams,
     battle: battleView(s),
-    me: me ? { k: me.k, year: me.year || null, aged: !!me.aged || (epoch && whose.includes(me.k)), name: me.name, score: me.score, team: me.team, photo: me.photo, ready: ready(s, me), texts: Object.fromEntries(Object.entries(TEXTS).map(([g, x]) => [g, me[x.field] ? { text: me[x.field], locked: !!me[x.used] || (!!r && r.game === g && r.owner === me.k) } : null])) } : null,
+    me: me ? { k: me.k, year: me.year || null, aged: !!me.aged || (epoch && whose.includes(me.k)), name: me.name, score: me.score, team: me.team, photo: me.photo, ready: ready(s, me), texts: Object.fromEntries(Object.entries(TEXTS).map(([g, x]) => [g, me[x.field].map((o, i) => ({ text: o.t, locked: locked(s, me, g, i) }))])) } : null,
     mySongs: me
       ? Object.fromEntries(KINDS.map((kind) => {
           const x = songOf(s, me.k, kind);
@@ -767,7 +769,7 @@ export function viewFor(prev, pid) {
       k: p.k, name: p.name, score: p.score, photo: p.photo || 0, phone: !!p.pid, gen: p.gen, team: p.team,
       songs: s.songs.filter((x) => x.by === p.k).length,
       ready: full(s, p),
-      texts: Object.values(TEXTS).filter((x) => p[x.field]).length,
+      texts: Object.values(TEXTS).reduce((n, x) => n + p[x.field].length, 0),
       done: ready(s, p),
       born: !!p.year,
       voted: !!(r && r.votes.some((v) => v.k === p.k)),
@@ -777,7 +779,7 @@ export function viewFor(prev, pid) {
       ? {
           // Qué dirá cada uno (`claim`, `fmt`) no sale hasta el final: se enteran cuando hablan.
           game: r.game || "canciones",
-          text: tale ? owner[tale.field] : "",
+          text: tale ? (textOf(s) || {}).t || "" : "",
           cands: r.cands, play: r.play,
           preview: song ? song.preview : "",
           voters: voters(s).map((p) => p.k),

@@ -14,7 +14,7 @@ const link = (m) => {
   return u.href + (m ? (u.search ? "&" : "?") + m : "");
 };
 
-const VER = 34;
+const VER = 35;
 // Al rellenar no se explica para qué es nada: forma parte de la gracia.
 const KINDS = {
   verdad: { t: "Una canción muy tuya", d: "La que te define o te trae un buen recuerdo." },
@@ -26,7 +26,7 @@ const GAMES = {
     how: ["Suena una canción que ha elegido alguien de aquí.", "Todos a la vez, toca en el móvil la cara de quien creas que es.", "Corre: quien acierta antes gana más. Si es la tuya, disimula y vota a otro."],
     pts: [["El primero en acertar", "+3"], ["El segundo", "+2"], ["Los demás que acierten", "+1"], ["Si es tuya y no te pillan", "+2"]] },
   anecdotas: { t: "¿A quién le pasó?", d: "Sale algo curioso y tres personas lo cuentan como suyo.",
-    how: ["Sale algo que le pasó a alguien de aquí, y tres personas dicen que fue a ellas.", "Por turnos, cada una lo cuenta. Los demás, preguntad todo lo que queráis.", "Votad en el móvil a quien os convenza."],
+    how: ["Sale algo que le pasó a alguien de aquí, y tres personas dicen que fue a ellas.", "Por turnos, cada una lo cuenta. Los demás, preguntad todo lo que queráis.", "Votad en el móvil a quien os convenza. Y por descarte no vale: de cada uno pueden salir dos, una o ninguna."],
     pts: [["Si aciertas de quién es", "+2"], ["Si eres quien más votos saca", "+3"]] },
   epoca: { t: "¿Quién nació ese año?", d: "Salen tres cosas que pasaron un año, con una canción de entonces.",
     how: ["Salen tres cosas que pasaron en el mundo el mismo año, y suena una canción de entonces.", "Toca en el móvil la cara de quien creas que nació ese año. En la tele se ve a quién vota cada uno.", "Ganan los tres que más se acercan. Si hay empate, el más rápido. Si es tu año, disimula."],
@@ -35,21 +35,23 @@ const GAMES = {
     how: ["Suena otra canción de alguien de aquí. Esta vez, sin prisa.", "Elige cuánto te juegas y toca la cara de quien creas que es.", "Si lo tienes claro, a por el 3. Si dudas, el 1 no te quita nada."],
     pts: [["Si te juegas 1", "+1 o nada"], ["Si te juegas 2", "+2 o −1"], ["Si te juegas 3", "+3 o −2"], ["Si es tuya y no te pillan", "+2"]] },
   odios: { t: "¿Quién lo odia a muerte?", d: "Sale algo odiado y tres personas defienden por qué no lo soportan.",
-    how: ["Sale algo que alguien de aquí odia, y tres personas dicen que son ellas.", "Por turnos, cada una explica por qué no lo soporta. Los demás, preguntad.", "Votad en el móvil a quien os convenza."],
+    how: ["Sale algo que alguien de aquí odia, y tres personas dicen que son ellas.", "Por turnos, cada una explica por qué no lo soporta. Los demás, preguntad.", "Votad en el móvil a quien os convenza. Y por descarte no vale: de cada uno pueden salir dos, una o ninguna."],
     pts: [["Si aciertas de quién es", "+2"], ["Si eres quien más votos saca", "+3"]] },
-  batalla: { t: "Páralo y canta", d: "Tres equipos al azar con portavoz. El primero que para la canción termina la frase. Tú dices si era así.",
-    how: ["Tres equipos al azar, cada uno con su portavoz.", "Suena un éxito. El primer portavoz que pulsa se lo queda, y la canción se corta a media frase.", "El portavoz la sigue cantando, y después suena cómo era."],
+  batalla: { t: "Páralo y canta", d: "Tres equipos al azar con portavoz. Quien para la canción canta lo que sigue. Tú dices si era así.",
+    how: ["Tres equipos al azar, cada uno con su portavoz.", "Suena un éxito. El primer portavoz que pulsa la para en seco: no pulses hasta que te la sepas.", "El portavoz canta lo que sigue, y después suena cómo era."],
     pts: [["Si la canta bien, cada uno de su equipo", "+3"], ["Si la canta mal, cada uno de su equipo", "−1"]] },
 };
 // Lo que escribe cada uno: cómo se pide y cómo se juega.
 const TEXTS = {
   anecdotas: {
-    t: "Algo curioso que te haya pasado", d: "En dos o tres frases y en primera persona. Sin nombres ni pistas de quién eres.", ph: "Una vez me quedé encerrado en…", min: 20,
+    t: "Algo curioso que te haya pasado", d: "En dos o tres frases y en primera persona. Sin nombres ni pistas de quién eres.", ph: "Una vez me quedé encerrado en…", min: 20, more: "Otra cosa curiosa que te haya pasado", dm: "La segunda, y que no se parezca a la primera. Sin nombres ni pistas de quién eres.",
+    ideas: ["Una vez me quedé encerrado en…", "Me caí delante de todo el mundo cuando…", "Mandé un mensaje a quien no era y decía…", "Me perdí en…", "Rompí algo y le eché la culpa a…", "Me quedé dormido en…", "Conocí a un famoso y…", "Me echaron de…", "Me colé en…", "De pequeño me escapé…", "Saludé a alguien que no conocía y…", "Me equivoqué de coche y…", "Lo peor que he comido fue…", "En un viaje me pasó que…", "Me pillaron mintiendo sobre…", "El peor corte de pelo me lo hicieron…", "Un animal me persiguió…", "En una boda, yo…", "Se me rompió el pantalón cuando…", "Mi primer día de trabajo…"],
     q: "¿A quién le pasó esto?", rule: "Los tres dirán que les pasó a ellos. Solo a uno le pasó de verdad.", how: "Por turnos, cada uno cuenta cómo fue. Los demás, preguntad todo lo que queráis.",
     by: "Le pasó a…", mine: "Es lo tuyo: cuéntalo con detalles para que te crean.", fake: "No te pasó a ti, pero di que sí e invéntate los detalles.",
   },
   odios: {
-    t: "Algo que odies a muerte", d: "Una manía, una comida, una costumbre… y por qué te pone de los nervios. Que no sea nadie de la familia.", ph: "Que mastiquen con la boca abierta, porque…", min: 6,
+    t: "Algo que odies a muerte", d: "Una manía, una comida, una costumbre… y por qué te pone de los nervios. Que no sea nadie de la familia.", ph: "Que mastiquen con la boca abierta, porque…", min: 6, more: "Otra cosa que odies a muerte", dm: "La segunda: una manía, una comida, una costumbre… y por qué. Que no sea nadie de la familia.",
+    ideas: ["Que mastiquen con la boca abierta, porque…", "Los audios de más de un minuto, porque…", "Las aceitunas, porque…", "Que me hablen recién levantado, porque…", "La arena de la playa, porque…", "Que dejen un culín de leche en el cartón, porque…", "El cilantro, porque…", "Que me despierten de la siesta, porque…", "Los grupos de WhatsApp, porque…", "Hacer cola, porque…", "Que hablen en el cine, porque…", "La gente que llega tarde, porque…", "Que me toquen los pies, porque…", "El reguetón a todo volumen, porque…", "Doblar la ropa, porque…", "Las pasas en la comida, porque…", "Que conduzcan lento por la izquierda, porque…", "El ruido de los cubiertos en el plato, porque…", "Los calcetines mojados, porque…", "Que me digan «tranquilízate», porque…"],
     q: "¿Quién odia esto a muerte?", rule: "Los tres dirán que lo odian. Solo uno lo ha escrito.", how: "Por turnos, cada uno explica por qué no lo soporta. Los demás, preguntad todo lo que queráis.",
     by: "Lo odia…", mine: "Es lo tuyo: explica por qué lo odias tanto para que te crean.", fake: "No es tuyo, pero di que lo odias e invéntate por qué.",
   },
@@ -246,13 +248,18 @@ const sure = (a, k, t, ask = "¿Seguro? Toca otra vez") =>
 const deck = `<svg class="deck" viewBox="0 0 320 236" role="img" aria-label="Un tocadiscos girando"><rect x="8" y="22" width="304" height="206" rx="26" fill="#240410"/><rect x="8" y="22" width="304" height="194" rx="26" fill="#4a1226"/><circle cx="132" cy="120" r="88" fill="#240410"/><g class="disk"><circle cx="132" cy="120" r="83" fill="#16020a"/>${[74, 66, 58, 50, 42].map((n) => `<circle cx="132" cy="120" r="${n}" fill="none" stroke="#3a0a1c" stroke-width="2.5"/>`).join("")}<path d="M132 120 78 57a83 83 0 0 1 30-16zM132 120l54 63a83 83 0 0 1-30 16z" fill="#fff4e6" opacity=".1"/><circle cx="132" cy="120" r="57" fill="#ffc93c"/><clipPath id="face"><circle cx="132" cy="120" r="53"/></clipPath><image href="/joel.avif" x="79" y="67" width="106" height="106" clip-path="url(#face)"/></g><g class="arm"><path d="M268 62v70l-62 42" fill="none" stroke="#fff4e6" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><rect x="190" y="164" width="26" height="15" rx="4" fill="#ffc93c" transform="rotate(-34 203 171)"/><circle cx="268" cy="60" r="17" fill="#fff4e6"/><circle cx="268" cy="60" r="7" fill="#b4132b"/></g><g class="eq" fill="#ffc93c">${[0, 1, 2, 3].map((n) => `<rect x="${244 + n * 14}" y="168" width="9" height="34" rx="3" style="animation-delay:-${n * 0.37}s"/>`).join("")}</g></svg>`;
 
 // ── móvil: siempre una sola cosa que hacer ──
-const steps = (n) => `<div class="steps"><p>Paso ${n} de 7</p><div aria-hidden="true">${"<i></i>".repeat(7).replace(/<i>/g, (m, at) => (at / 7 < n ? '<i class="on">' : m))}</div></div>`;
+const steps = (n) => `<div class="steps"><p>Paso ${n} de 9</p><div aria-hidden="true">${"<i></i>".repeat(9).replace(/<i>/g, (m, at) => (at / 7 < n ? '<i class="on">' : m))}</div></div>`;
 /** Pantalla para escribir un texto (nuevo o cambiando el que había). */
-const writer = (g, n) => {
-  const x = TEXTS[g], old = v.me.texts[g];
-  return `${n ? steps(n) : ""}<h1>${x.t}</h1><p>${x.d}</p>
-    <form data-f="text" data-k="${g}" class="card"><label>Escríbelo aquí<textarea id="t-${g}" rows="5" maxlength="300" placeholder="${x.ph}">${esc(old?.text || "")}</textarea></label><button class="go">Guardar en secreto</button></form>${old ? `<button data-a="noedit">Dejar lo que tenía</button>` : ""}`;
+const writer = (g, nth, n) => {
+  const x = TEXTS[g], old = v.me.texts[g][nth], id = g + nth;
+  return `${n ? steps(n) : ""}<h1>${nth ? x.more : x.t}</h1><p>${nth ? x.dm : x.d}</p>
+    <form data-f="text" data-k="${id}" class="card"><label>Escríbelo aquí<textarea id="t-${id}" rows="4" maxlength="300" placeholder="${x.ph}">${esc(old?.text || "")}</textarea></label><button class="go">Guardar en secreto</button></form>
+    <div class="card"><h2>¿No se te ocurre nada?</h2><p class="muted">Toca un ejemplo y termina la frase.</p><div class="ideas">${ideas(g, nth).map((s) => `<button class="sm" data-a="idea" data-k="${esc(s)}">${esc(s)}</button>`).join("")}</div><button class="sm" data-a="ideas">Ver otros ejemplos</button></div>${old ? `<button data-a="noedit">Dejar lo que tenía</button>` : ""}`;
 };
+/** Cuatro ejemplos cada vez, y cada móvil empieza por uno distinto para que no se repitan. */
+const luck = Math.floor(Math.random() * 20);
+const ideas = (g, nth) => { const l = TEXTS[g].ideas; return [0, 1, 2, 3].map((i) => l[(luck + ((ui.ideas || 0) + nth) * 4 + i) % l.length]); };
+const editText = (id) => { const g = id?.slice(0, -1); return TEXTS[g] && [g, +id.slice(-1)]; };
 const yearForm = (n) => `${n ? steps(n) : ""}<h1>¿En qué año naciste?</h1><p>Sin quitarte años, que saldrá en la tele.</p>
     <form data-f="born" class="card"><label>Año<input id="born" maxlength="4" inputmode="numeric" autocomplete="off" placeholder="1980" value="${v.me.year || ""}"></label><button class="go">Guardar</button></form>${v.me.year ? `<button data-a="noedit">Dejar el que tenía</button>` : ""}`;
 const wiki = (name) => `https://commons.wikimedia.org/wiki/Special:FilePath/${encodeURIComponent(name)}?width=960`;
@@ -464,11 +471,11 @@ function movil() {
   if (!v.mySongs.oculta) return steps(4) + picker("oculta");
 
   if (v.phase === "lobby" || v.phase === "intro") {
-    if (!me.texts.anecdotas) return writer("anecdotas", 5);
-    if (!me.texts.odios) return writer("odios", 6);
-    if (!me.year) return yearForm(7);
+    for (const [g, at] of [["anecdotas", 5], ["odios", 7]]) if (me.texts[g].length < 2) return writer(g, me.texts[g].length, at + me.texts[g].length);
+    if (!me.year) return yearForm(9);
     if (ui.edit === "born" && !me.aged) return yearForm();
-    if (TEXTS[ui.edit] && !me.texts[ui.edit].locked) return writer(ui.edit);
+    const e = editText(ui.edit);
+    if (e && !me.texts[e[0]][e[1]]?.locked) return writer(...e);
   }
   if (v.phase === "intro") {
     const { game: g, at, of } = v.intro;
@@ -494,12 +501,11 @@ function movil() {
     if (!b) return `<p>Tu equipo</p><h1>${team}</h1>${boss ? `<p class="note">Eres el portavoz: solo tú puedes parar la canción por tu equipo.</p>` : cap ? `<p>Vuestro portavoz es <b class="pts">${esc(nameOf(cap))}</b>.</p>` : ""}<div class="faces">${v.players.filter((p) => p.team === i).map((p) => `<div>${pic(p.k, "m")}<b>${esc(p.name)}</b></div>`).join("")}</div>`;
     if (b.won !== null) return `<h1>${wonText()}</h1>${songCard(b.song)}${board}`;
     if (b.buzz === null) return boss
-      ? `<h1>¿Os la sabéis?</h1><p>Si pulsas, la canción se cortará a media frase y tendrás que seguirla. Bien, +3 para cada uno. Mal, −1.</p><button class="buzz" data-a="buzz">¡Páralo!</button>`
+      ? `<h1>¿Os la sabéis?</h1><p>Si pulsas, la canción se para en seco y tienes que cantar lo que sigue. No pulses hasta que te la sepas. Bien, +3 para cada uno. Mal, −1.</p><button class="buzz" data-a="buzz">¡Páralo!</button>`
       : `<h1>¿Os la sabéis?</h1><p>Si te la sabes, díselo a ${esc(nameOf(cap))}, que es quien puede pararla.</p>${pic(cap, "l")}`;
     const singer = captain(b.buzz), ours = b.buzz === i;
-    if (b.step === "claimed") return `<h1>${ours ? "¡Es vuestra!" : `La ha parado ${esc(nameOf(singer))}`}</h1><p>${singer === me.k ? "Atento: se corta en nada y sigues tú." : "Se va a cortar en cualquier momento."}</p>${pic(singer, "l")}`;
     if (b.step === "sing") return singer === me.k
-      ? `<h1>¡Sigue cantando!</h1><p>Tu equipo puede ayudarte, pero la respuesta es la tuya.</p><button class="buzz" data-a="sung">¡Ya está!</button>`
+      ? `<h1>¡Canta lo que sigue!</h1><p>Tu equipo puede ayudarte, pero la respuesta es la tuya.</p><button class="buzz" data-a="sung">¡Ya está!</button>`
       : `<h1>${ours ? "¡Os toca!" : `Canta ${esc(nameOf(singer))}`}</h1><p>${ours ? `Ayuda a ${esc(nameOf(singer))}: la respuesta la da el portavoz.` : "Escucha bien, que ahora suena cómo era."}</p>${pic(singer, "l")}`;
     return `<h1>¿Era así?</h1><p>Escuchad cómo seguía la canción.</p>${pic(singer, "l")}`;
   }
@@ -515,7 +521,7 @@ function movil() {
   return `<div class="row">${pic(me.k, "m")}<h1 class="sp">¡Listo, ${esc(me.name)}!</h1></div>
     <p>${v.rounds ? "Espera a la siguiente ronda." : "Ya está todo. No le cuentes a nadie lo que has puesto: luego sabrás por qué."}</p>
     ${Object.entries(KINDS).map(([kind, K]) => `<div class="card"><h2>${K.t}</h2>${songCard(v.mySongs[kind])}${v.mySongs[kind].locked ? `<p class="muted">Ya ha sonado</p>` : `<button class="sm" data-a="edit" data-k="${kind}">Cambiarla</button>`}</div>`).join("")}
-    ${Object.entries(TEXTS).map(([g, x]) => `<div class="card"><h2>${x.t}</h2><p>${esc(me.texts[g].text)}</p>${me.texts[g].locked ? `<p class="muted">Ya ha salido</p>` : `<button class="sm" data-a="edit" data-k="${g}">Cambiarlo</button>`}</div>`).join("")}
+    ${Object.entries(TEXTS).map(([g, x]) => me.texts[g].map((o, i) => `<div class="card"><h2>${i ? x.more : x.t}</h2><p>${esc(o.text)}</p>${o.locked ? `<p class="muted">Ya ha salido</p>` : `<button class="sm" data-a="edit" data-k="${g}${i}">Cambiarlo</button>`}</div>`).join("")).join("")}
     <div class="card"><h2>Tu año</h2><p>${me.year}</p>${me.aged ? `<p class="muted">Ya ha salido</p>` : `<button class="sm" data-a="edit" data-k="born">Cambiarlo</button>`}</div>
     <button class="sm" data-a="selfie" data-k="${me.k}">Hacerme otra foto</button>
     ${v.rounds && !v.last ? `<div class="card"><h2>Clasificación</h2>${rank()}</div>` : ""}`;
@@ -542,7 +548,6 @@ function control() {
     if (b.won !== null) return { cue: "", title: wonText(), text: "", main: v.left > 0 ? go("next", `Siguiente canción (quedan ${v.left})`) : next.main, more: v.left > 0 ? out : "" };
     if (b.buzz === null) return { cue: "", title: "Está sonando", text: "Un portavoz tiene que pararla. Si nadie lo hace, no pasa nada.", main: "", more: `<button class="sm" data-a="replay">Desde el principio</button>${sure("skip", "", "Saltar canción")}` };
     const singer = esc(nameOf(captain(b.buzz))), judge = `<div class="grid"><button class="go" data-a="yes">Bien, +3</button><button data-a="no">Mal, −1</button></div>`;
-    if (b.step === "claimed") return { cue: "", title: `La ha parado ${singer}`, text: "La canción se corta sola a media frase.", main: "", more: "" };
     if (b.step === "sing") return { cue: "", title: `Canta ${singer}`, text: "En unos segundos sonará cómo seguía. Va solo.", main: judge, more: `<button class="sm" data-a="sung">Que suene ya</button>` };
     return { cue: "", title: `¿Lo ha dicho bien ${singer}?`, text: "Está sonando cómo seguía.", main: judge, more: "" };
   }
@@ -605,7 +610,7 @@ function showResults() {
 }
 
 // ── ajustes de quien organiza ──
-const status = (p) => (p.ready ? "Listo" : !p.phone ? "No ha entrado" : !p.photo ? "Le falta la foto" : p.done && p.texts === 2 ? "Le falta el año" : p.done ? (p.texts ? "Le falta 1 texto" : "Le faltan 2 textos") : p.songs ? "Le falta 1 canción" : "Le faltan 2 canciones");
+const status = (p) => (p.ready ? "Listo" : !p.phone ? "No ha entrado" : !p.photo ? "Le falta la foto" : p.done && p.texts === 4 ? "Le falta el año" : p.done ? (p.texts === 3 ? "Le falta 1 texto" : `Le faltan ${4 - p.texts} textos`) : p.songs ? "Le falta 1 canción" : "Le faltan 2 canciones");
 const fold = (id, title, hint, body) => `<div class="card fold"><button class="head" data-a="fold" data-k="${id}" aria-expanded="${ui.fold === id}"><span><b>${title}</b><small>${hint}</small></span><i aria-hidden="true">${ui.fold === id ? "−" : "+"}</i></button>${ui.fold === id ? body : ""}</div>`;
 function person() {
   const p = P(ui.person);
@@ -680,10 +685,9 @@ function tele() {
     const who = b.buzz !== null ? esc(nameOf(captain(b.buzz))) : "";
     const head = b.won !== null ? `<h1>${wonText()}</h1>${songCard({ ...b.song, art: tracks[b.track]?.art })}`
       : b.buzz === null ? `<p class="when">${ERAS[b.era] || ""}</p><h1>¿Os la sabéis?</h1><div class="wave" aria-hidden="true">${"<i></i>".repeat(24)}</div>${clock(31)}`
-      : b.step === "claimed" ? `<p class="when">La ha parado ${who}</p><h1>¡Es para ${TEAMS[b.buzz]}!</h1><div class="wave" aria-hidden="true">${"<i></i>".repeat(24)}</div><p>Se va a cortar en cualquier momento…</p>`
-      : b.step === "sing" ? `<p class="when">${TEAMS[b.buzz]}</p><h1>¡Sigue cantando, ${who}!</h1>${clock(12)}`
+      : b.step === "sing" ? `<p class="when">${TEAMS[b.buzz]}</p><h1>¡Canta lo que sigue, ${who}!</h1>${clock(12)}`
       : `<p class="when">Así seguía la canción</p><h1>¿Lo ha dicho bien?</h1><div class="wave" aria-hidden="true">${"<i></i>".repeat(24)}</div>`;
-    return `<section class="wide">${head}<div class="squads caps">${v.teams.map((t, i) => `<div class="card ${b.buzz === null ? "" : b.buzz === i ? "hot" : "off"}">${pic(t.cap, "l")}<div><h2>${esc(nameOf(t.cap))}</h2><p class="pts">${TEAMS[i]}</p></div><b class="big">${String(t.score).replace("-", "−")}</b></div>`).join("")}</div>${b.won === null && b.buzz === null ? `<p>Si un portavoz la para, se corta a media frase y la sigue él. Bien, +3 para cada uno. Mal, −1.</p>` : ""}</section>`;
+    return `<section class="wide">${head}<div class="squads caps">${v.teams.map((t, i) => `<div class="card ${b.buzz === null ? "" : b.buzz === i ? "hot" : "off"}">${pic(t.cap, "l")}<div><h2>${esc(nameOf(t.cap))}</h2><p class="pts">${TEAMS[i]}</p></div><b class="big">${String(t.score).replace("-", "−")}</b></div>`).join("")}</div>${b.won === null && b.buzz === null ? `<p>Portavoces: no pulséis hasta que os la sepáis. Se para en seco y hay que cantar lo que sigue. Bien, +3 para cada uno. Mal, −1.</p>` : ""}</section>`;
   }
   if (v.phase === "end") {
     const s = sorted(), e = v.end, low = losers(), d = e.dance;
@@ -700,16 +704,15 @@ function tele() {
 // La tele pone la música: la canción al salir los tres y al descubrir de quién
 // era, y música de fondo todo el resto del rato.
 const audio = new Audio();
-let nowKey = "", fade, cdt, cutter, counting = false;
-/** Qué tiene que sonar ahora: { key, srcs, start, ramp, cutting, hold, resume, back } o null si solo va el fondo. */
+let nowKey = "", fade, cdt, counting = false;
+/** Qué tiene que sonar ahora: { key, srcs, start, ramp, hold, resume, back } o null si solo va el fondo. */
 function cueNow() {
   const r = v.round, b = v.battle, n = v.rounds;
   if (v.phase === "battle") {
     if (!b) return null;
-    // Al pulsar no se corta en seco: sigue hasta mitad de una frase. Luego suena
-    // desde un poco antes del corte, para oír la frase entera.
+    // Al pulsar se para en seco, para que nadie pulse sin sabérsela. Luego suena
+    // desde un poco antes, para oír la frase entera.
     const src = tracks[b.track]?.src, track = b.track;
-    if (b.won === null && b.step === "claimed") return { key: `${n}-corte`, srcs: src ? [src] : [], cutting: true };
     if (b.won === null && b.step === "sing") return { key: `${n}-canta`, srcs: src ? [src] : [], hold: true };
     if (b.won === null && b.step === "check") return { key: `${n}-sigue`, srcs: src ? [src] : [], resume: true, back: 2.5 };
     if (b.buzz !== null) return { key: `${n}-${b.good ? "bien" : "mal"}`, srcs: src ? [src] : [], resume: true, end: b.good, sad: !b.good };
@@ -737,9 +740,11 @@ function music() {
     const song = c?.srcs[0];
     if (c?.sad && ac) [58, 53, 46].forEach((m, i) => note(ac.destination, hz(m), ac.currentTime + 0.1 + i * 0.22, 0.4, "sawtooth", 0.09));
     if (c?.end) fanfare();
-    clearInterval(cutter);
-    if (c?.cutting) { cutAtPhrase(song); return ambient(); }
-    if (c?.hold) { audio.pause(); return ambient(); }
+    if (c?.hold) {
+      audio.pause();
+      if (ac) note(ac.destination, 150, ac.currentTime + 0.01, 0.35, "sawtooth", 0.12);
+      return ambient();
+    }
     if (c?.resume && audio.src === song) {
       if (c.back) seek(audio.currentTime - c.back);
       audio.volume = 1;
@@ -769,18 +774,6 @@ function music() {
 }
 /** Salta a un punto, si el navegador ya puede: si no, saltar llevaría la canción al principio. */
 const seek = (to) => { const s = audio.seekable; if (s.length && s.end(s.length - 1) > to) audio.currentTime = Math.max(0, to); };
-/** Deja sonar hasta el siguiente punto de corte y avisa. Sin puntos por delante, vuelve al último. */
-function cutAtPhrase(src) {
-  const n = v.rounds, cuts = v.battle.cuts, done = () => { clearInterval(cutter); audio.pause(); act({ t: "stopped", n }); };
-  if (audio.src !== src || audio.ended) return done();
-  audio.volume = 1;
-  const now = audio.currentTime;
-  let at = cuts.find((x) => x >= now + 1.2);
-  if (at === undefined && cuts.length) { at = cuts.at(-1); seek(at - 6); }
-  if (at === undefined) at = Math.min(now + 3, 26);
-  audio.play().catch(() => {});
-  cutter = setInterval(() => { if (audio.currentTime >= at || audio.ended) done(); }, 25);
-}
 function countdown(key, done) {
   const el = $("count");
   let n = 3;
@@ -1030,6 +1023,13 @@ document.addEventListener("click", async (e) => {
   } else if (a === "edit") { ui.edit = k; paint(); top(); }
   else if (a === "keep") keepShot();
   else if (a === "noedit") { ui.edit = null; paint(); }
+  else if (a === "ideas") { const el = document.querySelector("#app textarea"), t = el?.value; ui.ideas = (ui.ideas || 0) + 1; paint(); if (t) document.querySelector("#app textarea").value = t; }
+  else if (a === "idea") {
+    const el = document.querySelector("#app textarea");
+    el.value = k.replace(/…$/, " ");
+    el.focus();
+    el.setSelectionRange(el.value.length, el.value.length);
+  }
   else if (a === "hear") {
     const u = found.list[k].preview, stop = ui.hear === u;
     ui.hear = stop ? null : u;
@@ -1061,14 +1061,17 @@ document.addEventListener("click", async (e) => {
   else if (a === "teams") { act({ t: a, n: +k }); top();
   } else { act({ t: a }); if (["next", "tovote", "end"].includes(a)) top(); }
 });
+/** Sin los puntos finales ni el «porque»: un ejemplo a medias no vale. */
+const bare = (s) => s.toLowerCase().replace(/[\s.…,]+$/, "").replace(/,? porque$/, "").trim();
 $("app").addEventListener("submit", (e) => {
   e.preventDefault();
   const f = e.target.dataset.f, val = (id) => $(id).value.trim();
   if (f === "name") { if (!val("name")) return toast("Escribe tu nombre"); act({ t: "name", name: val("name") }); }
   if (f === "text") {
-    const g = e.target.dataset.k, id = `t-${g}`;
+    const k = e.target.dataset.k, [g, nth] = editText(k), id = `t-${k}`;
+    if (TEXTS[g].ideas.some((s) => bare(s) === bare(val(id)))) return toast("Te falta terminar la frase");
     if (val(id).length < TEXTS[g].min) return toast("Cuéntalo con un poco más de detalle");
-    if (act({ t: "text", kind: g, text: val(id) })) { $(id).blur(); ui.edit = null; toast("Guardado en secreto"); scrollTo(0, 0); }
+    if (act({ t: "text", kind: g, nth, text: val(id) })) { $(id).blur(); ui.edit = null; toast("Guardado en secreto"); scrollTo(0, 0); }
   }
   if (f === "born") {
     if (!/^\d{4}$/.test(val("born"))) return toast("Escribe el año con cuatro cifras");
