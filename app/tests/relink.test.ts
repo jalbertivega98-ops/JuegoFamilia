@@ -20,3 +20,18 @@ describe("volver a enlazar un móvil", () => {
     expect(r.ok).toBe(false);
   });
 });
+
+describe("juego de saltar", () => {
+  it("solo quien ya lo ha rellenado todo, y se queda la mejor marca", () => {
+    let s: any = logic.setup([]);
+    const go = (a: any) => { const x = logic.validateAction(s, "a", a); if (x.ok) s = logic.applyAction(s, "a", a); return x.ok; };
+    go({ t: "name", name: "Ana" });
+    expect(go({ t: "jump", n: 50 })).toBe(false);
+    go({ t: "photo", k: s.players[0].k });
+    for (const kind of ["verdad", "oculta"]) go({ t: "song", kind, title: kind });
+    for (const x of ["Una", "Otra"]) { go({ t: "text", kind: "anecdotas", text: x + " cosa bien larga que paso" }); go({ t: "text", kind: "odios", text: x + " mania" }); }
+    go({ t: "born", year: 1990 });
+    expect([go({ t: "jump", n: 50 }), go({ t: "jump", n: 20 }), go({ t: "jump", n: 1e9 })]).toEqual([true, true, false]);
+    expect([s.players[0].jump, s.players[0].score]).toEqual([50, 10]);
+  });
+});

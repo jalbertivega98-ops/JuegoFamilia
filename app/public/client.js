@@ -14,7 +14,7 @@ const link = (m) => {
   return u.href + (m ? (u.search ? "&" : "?") + m : "");
 };
 
-const VER = 36;
+const VER = 37;
 // Al rellenar no se explica para qué es nada: forma parte de la gracia.
 const KINDS = {
   verdad: { t: "Una canción muy tuya", d: "La que te define o te trae un buen recuerdo." },
@@ -141,8 +141,10 @@ const typing = () => document.activeElement?.matches?.("#app input,#app textarea
 let press = 0;
 addEventListener("pointerdown", () => (press = Date.now()));
 for (const e of ["pointerup", "pointercancel"]) addEventListener(e, () => setTimeout(() => { press = 0; paint(); }, 60));
+const hop = $("hop");
 function paint() {
   if (!v) return;
+  if (hop.open) { if (v.phase !== "lobby") { hop.close(); toast("¡Empieza el juego!"); } else hopRank(); }
   if (MODE === "movil" && Date.now() - press < 2000) return;
   document.body.classList.toggle("spin", v.phase === "stage");
   const full = (!v.me && !ui.start) || v.me && (!v.me.photo || (v.me.ready && (v.phase === "stage" || (v.phase === "vote" && v.round && isTale()) || (v.phase === "battle" && v.battle?.won === null))));
@@ -520,6 +522,7 @@ function movil() {
   if (KINDS[ui.edit] && !v.mySongs[ui.edit]?.locked) return `${picker(ui.edit)}<button data-a="noedit">Dejar la que tenía</button>`;
   return `<div class="row">${pic(me.k, "m")}<h1 class="sp">¡Listo, ${esc(me.name)}!</h1></div>
     <p>${v.rounds ? "Espera a la siguiente ronda." : "Ya está todo. No le cuentes a nadie lo que has puesto: luego sabrás por qué."}</p>
+    ${v.phase === "lobby" ? `<div class="card"><h2>Mientras esperas: ¡Salta!</h2><p>Tu cara, muchos turrones y un ranking. No da puntos para esta noche, solo gloria.</p>${jumpers().length ? jumpRank(5) : ""}<button class="go" data-a="jump">${me.jump ? "Volver a jugar" : "Jugar"}</button></div>` : ""}
     ${Object.entries(KINDS).map(([kind, K]) => `<div class="card"><h2>${K.t}</h2>${songCard(v.mySongs[kind])}${v.mySongs[kind].locked ? `<p class="muted">Ya ha sonado</p>` : `<button class="sm" data-a="edit" data-k="${kind}">Cambiarla</button>`}</div>`).join("")}
     ${Object.entries(TEXTS).map(([g, x]) => me.texts[g].map((o, i) => `<div class="card"><h2>${i ? x.more : x.t}</h2><p>${esc(o.text)}</p>${o.locked ? `<p class="muted">Ya ha salido</p>` : `<button class="sm" data-a="edit" data-k="${g}${i}">Cambiarlo</button>`}</div>`).join("")).join("")}
     <div class="card"><h2>Tu año</h2><p>${me.year}</p>${me.aged ? `<p class="muted">Ya ha salido</p>` : `<button class="sm" data-a="edit" data-k="born">Cambiarlo</button>`}</div>
@@ -527,6 +530,8 @@ function movil() {
     ${v.rounds && !v.last ? `<div class="card"><h2>Clasificación</h2>${rank()}</div>` : ""}`;
 }
 
+const jumpers = () => v.players.filter((p) => p.jump).sort((a, b) => b.jump - a.jump);
+const jumpRank = (n) => `<ol class="rank jumps">${jumpers().slice(0, n).map((p, i) => `<li class="${p.k === v.me?.k ? "me" : ""}"><span>${i + 1}</span>${pic(p.k, "s")}<span>${esc(p.name)}</span><b class="pts">${p.jump}</b></li>`).join("")}</ol>`;
 /** Quien organiza juega como todos; solo tiene, además, el botón que avanza. */
 function hostBar() {
   if (!v.isHost || !v.me?.ready) return "";
@@ -698,7 +703,7 @@ function tele() {
   const crew = v.players.filter((p) => p.phone);
   return `<div class="lights" aria-hidden="true">${"<i></i>".repeat(25)}</div><section><p class="when">${PARTY.when}</p><h1>${PARTY.title}</h1><p>${v.rounds ? "¿Llegas ahora? Escanea y entra." : "Escanea con la cámara del móvil: un selfie, dos canciones y dos confesiones. ¡Que nadie vea lo que pones!"}</p>
     <p class="by">${hostPic()}<span><b>¡Feliz Navidad!</b> Os invita ${PARTY.host}</span></p>
-    ${crew.length ? `<p class="pts">${pl(v.readyCount, "persona lista", "personas listas")} de ${crew.length}</p><div class="names">${crew.map((p) => `<span class="${p.ready ? "on" : ""}">${pic(p.k, "s")}${esc(p.name)}</span>`).join("")}</div>` : ""}</section>
+    ${crew.length ? `<p class="pts">${pl(v.readyCount, "persona lista", "personas listas")} de ${crew.length}</p><div class="names">${crew.map((p) => `<span class="${p.ready ? "on" : ""}">${pic(p.k, "s")}${esc(p.name)}</span>`).join("")}</div>` : ""}${jumpers().length ? `<div class="jumptv"><b>¡Salta! Récords</b>${jumpers().slice(0, 3).map((p, i) => `<span>${i + 1}. ${pic(p.k, "s")}${esc(p.name)} <b class="pts">${p.jump}</b></span>`).join("")}</div>` : ""}</section>
     <section>${qr()}<p class="url">${esc(link().replace(/^https?:\/\/|\/$/g, ""))}</p></section>`;
 }
 // La tele pone la música: la canción al salir los tres y al descubrir de quién
@@ -1036,7 +1041,8 @@ document.addEventListener("click", async (e) => {
     if (stop) audio.pause();
     else { audio.src = u; audio.onended = () => { ui.hear = null; showResults(); }; audio.play().catch(() => toast("No se puede escuchar ahora")); }
     showResults();
-  } else if (a === "start") { ui.start = true; paint(); top(); }
+  } else if (a === "jump") hopStart();
+  else if (a === "start") { ui.start = true; paint(); top(); }
   else if (a === "fold") { ui.fold = ui.fold === k ? null : k; paint(); }
   else if (a === "person") { ui.person = ui.person === k ? null : k; paint(); document.querySelector(".sheet")?.scrollIntoView({ block: "nearest", behavior: "smooth" }); }
   else if (a === "player") { ui.player = true; paint(); }
@@ -1130,6 +1136,121 @@ $("cropok").addEventListener("click", () => {
   do { data = cv.toDataURL("image/jpeg", q).split(",")[1]; q -= 0.12; } while (data.length > 68000 && q > 0.2);
   if (act({ t: "photo", k: shot.k, data })) dlg.close();
 });
+
+// ── ¡Salta!: para quien ya ha terminado y está esperando ──
+// Todo se mide en un mundo de 360 de ancho; el lienzo lo escala a la pantalla.
+let run = null;
+const RUN = { w: 360, h: 420, floor: 350, x: 74, r: 24, g: 2300, up: 760 };
+const hopRank = () => { const html = jumpRank(5); if ($("hoprank").innerHTML !== html) $("hoprank").innerHTML = html; };
+function hopStart() {
+  if (!hop.open) hop.showModal();
+  hopRank();
+  $("hopover").hidden = false;
+  $("hopmsg").textContent = "Toca para saltar. En el aire puedes saltar otra vez.";
+  $("hopgo").textContent = "¡A saltar!";
+  const face = new Image();
+  face.src = `/foto/${encodeURIComponent(room)}/${v.me.k}?${v.me.photo}`;
+  run = { face, on: false };
+  hopReset(); hopDraw();
+  face.onload = () => run && !run.on && hopDraw();
+}
+function hopReset() { Object.assign(run, { y: RUN.floor - RUN.r, vy: 0, jumps: 0, d: 0, bonus: 0, t: 0, next: 420, star: 700, things: [], spin: 0, over: false }); }
+const hopScore = () => Math.floor(run.d / 24) + run.bonus;
+function hopGo() {
+  hopReset(); run.on = true;
+  $("hopover").hidden = true;
+  let was = performance.now();
+  const id = (run.id = Math.random());
+  const frame = (now) => {
+    if (!run || run.id !== id || !run.on) return;
+    // A pasos cortos: que un móvil lento no atraviese las cosas.
+    let left = Math.min(0.1, (now - was) / 1000);
+    was = now;
+    while (left > 0 && run.on) { hopStep(Math.min(left, 1 / 120)); left -= 1 / 120; }
+    hopDraw();
+    if (run.on) requestAnimationFrame(frame); else hopEnd();
+  };
+  requestAnimationFrame(frame);
+}
+function hopStep(dt) {
+  const g = run, R = RUN, speed = Math.min(680, 225 + g.t * 8);
+  g.t += dt; g.d += speed * dt; g.spin += (speed * dt) / R.r;
+  g.vy += R.g * dt; g.y += g.vy * dt;
+  if (g.y > R.floor - R.r) { g.y = R.floor - R.r; g.vy = 0; g.jumps = 0; }
+  if (g.d > g.next) {
+    const hard = Math.min(1, g.t / 45), kind = Math.random();
+    // Desde el segundo 12 cuelgan bolas de discoteca: por debajo se pasa sin saltar.
+    if (g.t > 12 && kind < 0.22) g.things.push({ k: "ball", x: R.w + 30, y: R.floor - 96, r: 20 });
+    else {
+      const n = kind > 0.8 && hard > 0.25 ? 2 : 1, h = 26 + Math.random() * (18 + 26 * hard);
+      g.things.push({ k: "bar", x: R.w + 30, w: 24 * n + 4, h });
+    }
+    g.next = g.d + speed * (0.85 + Math.random() * (1.05 - 0.45 * hard));
+  }
+  if (g.d > g.star) { g.things.push({ k: "star", x: R.w + 30, y: R.floor - 70 - Math.random() * 90, r: 13 }); g.star = g.d + 500 + Math.random() * 700; }
+  for (const o of g.things) {
+    o.x -= speed * dt;
+    if (o.k === "bar") {
+      const nx = Math.max(o.x, Math.min(R.x, o.x + o.w)), ny = Math.max(R.floor - o.h, Math.min(g.y, R.floor));
+      if (Math.hypot(R.x - nx, g.y - ny) < R.r - 5) { g.on = false; g.over = true; }
+    } else if (Math.hypot(R.x - o.x, g.y - o.y) < R.r + o.r - (o.k === "star" ? -4 : 6)) {
+      if (o.k === "star") { o.gone = true; g.bonus += 15; navigator.vibrate?.(15); } else { g.on = false; g.over = true; }
+    }
+  }
+  g.things = g.things.filter((o) => !o.gone && o.x > -60);
+}
+function hopJump() {
+  if (!run?.on || run.jumps > 1) return;
+  run.vy = -RUN.up * (run.jumps ? 0.86 : 1);
+  run.jumps++;
+}
+function hopDraw() {
+  const c = $("hopcv"), g = run, R = RUN, k = Math.min(3, devicePixelRatio || 1) * (c.clientWidth || 360) / R.w, x = c.getContext("2d");
+  const w = Math.round(R.w * k), h = Math.round(R.h * k);
+  if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
+  x.setTransform(k, 0, 0, k, 0, 0);
+  const disc = (cx, cy, rr, fill) => { x.fillStyle = fill; x.beginPath(); x.arc(cx, cy, rr, 0, 7); x.fill(); };
+  x.fillStyle = "#b4132b"; x.fillRect(0, 0, R.w, R.h);
+  // Guirnalda de luces y suelo de disco.
+  for (let i = -1; i < 8; i++) disc(i * 54 + 54 - ((g.d * 0.25) % 54), 24 + (i & 1) * 5, 6, (i + Math.floor((g.d * 0.25) / 54)) & 1 ? "#ffc93c" : "#fff4e6");
+  x.fillStyle = "#240410"; x.fillRect(0, R.floor, R.w, R.h);
+  x.fillStyle = "#4a1226"; for (let i = 0; i < 9; i++) x.fillRect(i * 46 - (g.d % 46), R.floor + 10, 26, 5);
+  for (const o of g.things) {
+    if (o.k === "bar") {
+      x.fillStyle = "#e8c48a"; x.fillRect(o.x, R.floor - o.h, o.w, o.h);
+      x.fillStyle = "#fff4e6"; x.fillRect(o.x, R.floor - o.h, o.w, 5);
+      x.fillStyle = "#8a4b22"; for (let i = 0; i * 13 < o.h - 14; i++) for (let j = 0; j * 12 < o.w - 8; j++) x.fillRect(o.x + 5 + j * 12 + (i & 1) * 3, R.floor - o.h + 11 + i * 13, 5, 5);
+    } else if (o.k === "ball") {
+      x.strokeStyle = "#fff4e6"; x.lineWidth = 1.5; x.beginPath(); x.moveTo(o.x, 0); x.lineTo(o.x, o.y - o.r); x.stroke();
+      disc(o.x, o.y, o.r, "#cfd6e6");
+      x.strokeStyle = "#7d88a3"; x.lineWidth = 1; for (const q of [-0.5, 0, 0.5]) { x.beginPath(); x.ellipse(o.x, o.y, Math.abs(q) * o.r + 1, o.r, 0, 0, 7); x.moveTo(o.x - o.r * Math.sqrt(1 - q * q), o.y + q * o.r); x.lineTo(o.x + o.r * Math.sqrt(1 - q * q), o.y + q * o.r); x.stroke(); }
+    } else {
+      x.fillStyle = "#ffc93c"; x.beginPath();
+      for (let i = 0; i < 10; i++) { const a = (i * Math.PI) / 5 - Math.PI / 2, q = i & 1 ? o.r * 0.45 : o.r; x.lineTo(o.x + Math.cos(a) * q, o.y + Math.sin(a) * q); }
+      x.fill();
+    }
+  }
+  // El corredor es un disco que rueda, con la cara de quien juega.
+  x.save(); x.translate(R.x, g.y); x.rotate(g.spin);
+  disc(0, 0, R.r, "#ffc93c");
+  if (g.face.complete && g.face.naturalWidth) { x.beginPath(); x.arc(0, 0, R.r - 3, 0, 7); x.clip(); x.drawImage(g.face, -R.r + 3, -R.r + 3, 2 * R.r - 6, 2 * R.r - 6); }
+  x.restore();
+  x.fillStyle = "#fff4e6"; x.font = "30px Shrikhand,Georgia,serif"; x.textAlign = "right"; x.fillText(String(hopScore()), R.w - 16, 74);
+}
+function hopEnd() {
+  const n = hopScore(), best = v.me?.jump || 0, top = jumpers()[0];
+  if (n > best) act({ t: "jump", n });
+  $("hopmsg").textContent = n > best && (!top || n > top.jump) ? `¡${n}! Récord de la noche` : n > best ? `¡${n}! Es tu mejor marca` : `${n}. Tu mejor marca es ${best}`;
+  $("hopgo").textContent = "Otra vez";
+  // Un respiro: que el último toque no pulse el botón sin querer.
+  setTimeout(() => { if (run && !run.on) $("hopover").hidden = false; }, 450);
+  navigator.vibrate?.(80);
+}
+$("hopcv").addEventListener("pointerdown", (e) => { e.preventDefault(); hopJump(); });
+addEventListener("keydown", (e) => { if (run?.on && (e.key === " " || e.key === "ArrowUp")) { e.preventDefault(); if (!e.repeat) hopJump(); } });
+$("hopgo").addEventListener("click", hopGo);
+$("hopno").addEventListener("click", () => hop.close());
+hop.addEventListener("close", () => { run = null; last = null; paint(); });
 
 if (MODE === "tele") {
   const wake = () => navigator.wakeLock?.request("screen").catch(() => {});

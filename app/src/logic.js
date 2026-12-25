@@ -47,7 +47,7 @@ export const TEXTS = { anecdotas: { field: "story", used: "told", min: 20 }, odi
 /** Textos de cada clase que escribe cada uno. Sale la mitad, al azar: por descarte no se saca nada. */
 export const EACH = 2;
 /** Cambia con cada versión de las pantallas: las que se queden viejas se recargan. */
-export const VER = 36;
+export const VER = 37;
 /** Años de nacimiento que admite el juego: los que tienen sucesos. */
 export const BORN = [1930, 2023];
 /** Textos: acertar, y ser quien más votos saca. */
@@ -501,6 +501,12 @@ function decide(prev, pid, a) {
       me.year = a.year;
       return s;
     }
+    // Juego de saltar mientras se espera: solo cuenta para su propio ranking.
+    case "jump":
+      if (!me || !full(s, me)) return "Antes termina de rellenar lo tuyo";
+      if (!Number.isInteger(a.n) || a.n < 1 || a.n > 99999) return "No válido";
+      if (a.n > (me.jump || 0)) me.jump = a.n;
+      return s;
     case "vote": {
       if (!me || s.phase !== "vote") return "La votación está cerrada";
       const r = s.round;
@@ -684,7 +690,7 @@ function decide(prev, pid, a) {
       return s;
     case "again":
       zero(s);
-      s.players.forEach((p) => { p.story = []; p.hate = []; p.aged = false; });
+      s.players.forEach((p) => { p.story = []; p.hate = []; p.aged = false; p.jump = 0; });
       s.songs = [];
       return s;
     case "wipe":
@@ -773,7 +779,7 @@ export function viewFor(prev, pid) {
         }))
       : null,
     players: s.players.map((p) => ({
-      k: p.k, name: p.name, score: p.score, photo: p.photo || 0, phone: !!p.pid, gen: p.gen, team: p.team,
+      k: p.k, name: p.name, score: p.score, photo: p.photo || 0, jump: p.jump || 0, phone: !!p.pid, gen: p.gen, team: p.team,
       songs: s.songs.filter((x) => x.by === p.k).length,
       ready: full(s, p),
       texts: Object.values(TEXTS).reduce((n, x) => n + p[x.field].length, 0),
